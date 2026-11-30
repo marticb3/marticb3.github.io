@@ -1,0 +1,16 @@
+{
+  "name": "Dieta d'esportista",
+  "short_name": "Dieta",
+  "description": "Calories i macros de cada dia segons el que entrenes.",
+  "lang": "ca",
+  "start_url": "./#avui",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f3f1",
+  "theme_color": "#c63f29",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

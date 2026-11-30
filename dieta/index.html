@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c63f29">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dieta">
+<title>Dieta d'esportista</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday training app: direct, quick to use with one thumb
+   IDEA an athletics track: the day's fuel is run as laps, one lane per target
+   PICTURE stadium track, 4 lanes (kcal, protein, carbs, fat) filling as you eat; grass infield shows what's left
+   COLOUR tartan red bar and camera button, white cards on a light ground, grass green, amber and blue macros
+   TYPE Barlow Condensed 700 + Barlow
+   LAYOUT one phone-width column; red top bar with the date, bottom tab bar with a raised camera button */
+:root{color-scheme:light dark;--bg:light-dark(#f3f3f1,#0f1011);--card:light-dark(#ffffff,#1a1b1e);--ink:light-dark(#16181c,#eef0f2);--mut:light-dark(#5b6169,#a3a9b1);--line:light-dark(#e4e2df,#2c2e32);--soft:light-dark(#efedea,#25272b);--red:light-dark(#c63f29,#e2573f);--lane:light-dark(#efd3c9,#4b2b25);--grass:light-dark(#2f7d4c,#25633c);--amb:light-dark(#d98e0b,#f0ac2c);--blu:light-dark(#2d67c4,#5b8fe6);--warn:light-dark(#a9501a,#f09a5c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1{font:700 34px/1.05 "Barlow Condensed",Barlow,sans-serif;letter-spacing:-.01em;margin:6px 0 14px}
+h3{font-size:18px;margin:0 0 6px;font-weight:600}
+a{color:inherit}
+.top{position:sticky;top:0;z-index:5;background:var(--red);color:#fff;padding-top:env(safe-area-inset-top)}
+.top .in{max-width:600px;margin:0 auto;display:flex;align-items:center;gap:4px;height:56px;padding:0 max(6px,env(safe-area-inset-right)) 0 max(6px,env(safe-area-inset-left))}
+.ib{min-width:44px;min-height:44px;display:grid;place-items:center;border:0;background:transparent;color:#fff;border-radius:12px;padding:0;cursor:pointer;text-decoration:none;font-size:26px;line-height:1}
+.ib:hover{background:rgba(255,255,255,.16)}
+.dl{flex:1;background:transparent;border:0;color:#fff;font:700 22px "Barlow Condensed",sans-serif;min-height:44px;cursor:pointer;white-space:nowrap}
+main{max-width:600px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right)) calc(112px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+section[data-v]{display:none}
+section[data-v].on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.note{font-size:14px;color:var(--mut);margin:6px 0 0}
+.msg{font-size:15px;margin:10px 0 0}
+.err{color:var(--warn)}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button,.btn{font:inherit;font-weight:600;min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.ghost{background:transparent;color:var(--ink)}
+.ghost:hover{background:var(--soft)}
+.red{background:var(--red);border-color:var(--red);color:#fff}
+.big{min-height:58px;font-size:17px;flex:1 1 0}
+.wide{width:100%}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+textarea{min-height:80px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:10px}
+.row>div{flex:1 1 7em}
+.row>button{flex:0 0 auto}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.grid2 .full{grid-column:1/-1}
+details>summary{cursor:pointer;font-weight:600;min-height:28px;list-style-position:inside}
+.fig{position:relative;aspect-ratio:16/10;width:100%}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.hero{padding:12px}
+.legend{display:flex;flex-wrap:wrap;gap:2px 14px;margin:8px 4px 0;color:var(--mut);font-size:13px}
+.sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.pills{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:14px}
+.pill{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.pill .n{font:700 22px/1.1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.pill .n small{font:500 14px Barlow,sans-serif;color:var(--mut)}
+.pill .t{font-size:13px;color:var(--mut)}
+.bar{height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;border-radius:99px}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:14px}
+.stat{display:block;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;text-decoration:none;color:var(--ink)}
+.stat:hover{border-color:var(--mut)}
+.stat b{display:block;font:700 30px/1.1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.stat small{color:var(--mut);font-size:14px}
+.coach{font-size:15px;border-left:0}
+.coach b{white-space:nowrap}
+.onb{background:var(--red);color:#fff;border-color:var(--red)}
+.onb .btn{background:#fff;color:var(--red);border-color:#fff;margin-top:10px}
+.eq{width:100%;border-collapse:collapse;margin-top:10px;font-variant-numeric:tabular-nums;font-size:15px}
+.eq td{padding:6px 0;border-bottom:1px solid var(--line)}
+.eq td:last-child{text-align:right;white-space:nowrap;font-weight:600;padding-left:10px}
+.eq tr.tot td{border-bottom:0;border-top:2px solid var(--ink);font-weight:700;font-size:17px}
+.eq small{color:var(--mut);font-size:13px;display:block}
+.sug{white-space:pre-wrap;font-size:15px}
+.cta{display:flex;gap:10px;margin-bottom:14px}
+.inrow{display:flex;gap:8px;margin-top:4px}
+.inrow input{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.chip{min-height:36px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:500;font-size:14px}
+.chip:hover{background:var(--soft)}
+.mh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.mh b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.list{list-style:none;margin:4px 0 0;padding:0}
+.list li{display:grid;grid-template-columns:44px minmax(0,1fr) auto 36px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.list li:first-child{border-top:0}
+.list.noth li{grid-template-columns:minmax(0,1fr) auto 36px}
+.list small{display:block;color:var(--mut);font-size:13px}
+.list .k{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.th,.th0{width:44px;height:44px;border-radius:10px;object-fit:cover;background:var(--soft);display:block}
+.x{min-height:36px;min-width:36px;padding:0;border:0;background:transparent;color:var(--mut);font-size:22px;line-height:1}
+.x:hover{color:var(--red);background:transparent}
+.empty{color:var(--mut)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--soft);border-radius:14px;padding:4px;gap:4px;margin-bottom:10px}
+.seg button{background:transparent;color:var(--ink);border:0;min-height:42px;border-radius:10px;padding:0 6px}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin:0 0 14px}
+.fg{padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.fg .n{font:700 26px/1.1 "Barlow Condensed",sans-serif;display:block;white-space:nowrap}
+.fg small{color:var(--mut);font-size:13px}
+.wk{display:grid;grid-template-columns:4.3em minmax(0,1fr) auto;gap:12px 12px;align-items:center;font-variant-numeric:tabular-nums}
+.wk .bar{height:20px;position:relative;overflow:visible;border-radius:6px;margin:0}
+.wk .bar i{border-radius:5px}
+.wk .tg{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;background:var(--red);border-radius:2px}
+.wk .v{white-space:nowrap;text-align:right;font-size:14px}
+.wk .v small{display:block;color:var(--mut);font-size:13px}
+.wk .dl2{font-weight:600}
+.wk .sel{color:var(--red)}
+.chart{position:relative;height:240px}
+.chart>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--card);stroke-width:4px}
+table.wt{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px;margin-top:12px}
+.wt th,.wt td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.wt th{font-size:13px;color:var(--mut);font-weight:600}
+.wt th:first-child,.wt td:first-child{text-align:left}
+.how li{margin-bottom:6px;font-size:15px}
+code{background:var(--soft);padding:1px 5px;border-radius:6px;overflow-wrap:anywhere}
+.ok{color:var(--grass);font-weight:600}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs .in{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:62px}
+.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--mut);text-decoration:none;font-size:13px;font-weight:600}
+.tabs a[aria-current=page]{color:var(--red)}
+.fab{justify-self:center;align-self:start;width:66px;height:66px;border-radius:50%;background:var(--red);border:4px solid var(--card);color:#fff;transform:translateY(-20px);box-shadow:0 6px 16px rgba(0,0,0,.22);padding:0}
+.fab svg.i{width:28px;height:28px}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:8}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--card);border-radius:22px 22px 0 0;max-height:90vh;overflow:auto;padding:10px 16px calc(20px + env(safe-area-inset-bottom));max-width:600px;margin:0 auto;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.sheet img.pv{width:100%;max-height:220px;object-fit:cover;border-radius:14px;display:block;margin-bottom:12px}
+.it{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.it input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--red)}
+.it select{width:auto;min-height:38px;padding:4px 8px;font-size:15px}
+.it .k{font-weight:600;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.it small{display:block;color:var(--mut);font-size:13px}
+.tot{display:flex;justify-content:space-between;align-items:baseline;margin:12px 0;font-size:15px}
+.tot b{font:700 30px "Barlow Condensed",sans-serif;white-space:nowrap}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--red);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-3px;margin-right:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:6px 6px 6px 14px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:10;max-width:calc(100% - 32px);font-size:15px}
+.toast button{min-height:36px;background:var(--bg);color:var(--ink);border-color:var(--bg)}
+[hidden]{display:none!important}
+@media(max-width:380px){.pill .n{font-size:20px}.stat b{font-size:26px}h1{font-size:30px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <button class="ib" id="prev" aria-label="Dia anterior">‹</button>
+  <button class="dl" id="dlab" title="Torna a avui">Avui</button>
+  <button class="ib" id="next" aria-label="Dia següent">›</button>
+  <a class="ib" href="#ajustos" aria-label="Ajustos"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></a>
+</div></header>
+
+<main>
+<p class="card msg err" id="note" hidden></p>
+
+<section data-v="avui">
+  <div class="card onb" id="onb" hidden><h3>Configura-la en un minut</h3><div>Posa la teva edat, alçada i % de greix perquè els càlculs siguin teus. El pes ja ve de Strava.</div><a class="btn" href="#ajustos">Completa el perfil</a></div>
+  <div class="card hero">
+    <div class="fig"><svg id="trs" role="img" aria-label="Pista amb el progrés de calories i macros del dia"></svg></div>
+    <div class="legend"><span><i class="sw" style="background:var(--ink)"></i>kcal</span><span><i class="sw" style="background:var(--red)"></i>Proteïna</span><span><i class="sw" style="background:var(--amb)"></i>Carbos</span><span><i class="sw" style="background:var(--blu)"></i>Greix</span><span>Una volta = objectiu</span></div>
+  </div>
+  <div class="pills" id="pills"></div>
+  <div class="duo">
+    <a class="stat" href="#menjar"><small>Menjat</small><b id="sEat">0</b><small>kcal</small></a>
+    <a class="stat" href="#entrenos"><small>Cremat entrenant</small><b id="sEx">0</b><small id="sExS">kcal</small></a>
+  </div>
+  <div class="card coach" id="coach"></div>
+  <button class="btn ghost wide" id="fsug" style="margin-bottom:14px">Què menjo ara?</button>
+  <div class="card sug" id="sug" hidden></div>
+  <details class="card"><summary id="eqs">Com surt l'objectiu</summary><table class="eq" id="eq"></table></details>
+</section>
+
+<section data-v="menjar">
+  <h1>Menjar</h1>
+  <div class="cta">
+    <button class="red big" id="camB"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Fes una foto</button>
+    <button class="ghost big" id="galB">Galeria</button>
+  </div>
+  <div class="card">
+    <label for="ftxt">O escriu què has menjat</label>
+    <div class="inrow"><input id="ftxt" placeholder="2 ous, pa amb tomàquet i cafè amb llet" enterkeyhint="go"><button id="fest">Calcula</button></div>
+    <p class="note" id="aiNote"></p>
+  </div>
+  <div id="freqW" hidden><h3>Repetir</h3><div class="chips" id="freq"></div></div>
+  <div id="meals"></div>
+  <details class="card">
+    <summary>Afegir a mà amb l'etiqueta</summary>
+    <div class="grid2" style="margin-top:10px">
+      <div class="full"><label for="mn">Aliment</label><input id="mn" placeholder="Batut de proteïna"></div>
+      <div><label for="mk">kcal</label><input id="mk" type="number" min="0" inputmode="numeric"></div>
+      <div><label for="mp">Proteïna g</label><input id="mp" type="number" min="0" inputmode="decimal"></div>
+      <div><label for="mc">Carbos g</label><input id="mc" type="number" min="0" inputmode="decimal"></div>
+      <div><label for="mg">Greix g</label><input id="mg" type="number" min="0" inputmode="decimal"></div>
+    </div>
+    <button class="wide" id="madd" style="margin-top:12px">Afegir</button>
+  </details>
+</section>
+
+<section data-v="entrenos">
+  <h1>Entrenaments</h1>
+  <div class="seg" id="srcSeg" role="group" aria-label="D'on venen els entrenaments"><button data-src="strava">Strava</button><button data-src="garmin">Garmin</button><button data-src="manual">Només a mà</button></div>
+  <p class="note" id="stv"></p>
+  <div class="row" style="margin:10px 0 14px"><button class="ghost" id="stsync">Actualitza</button><button class="ghost" id="gimp" hidden>Importa CSV de Garmin</button><input type="file" id="gfile" accept=".csv,text/csv" hidden></div>
+  <div class="card"><div class="mh"><h3>Aquest dia</h3><b id="exTot"></b></div><ul class="list noth" id="acts"></ul><p class="note">Calories netes: les del rellotge ajustades per la fiabilitat, menys el que hauries cremat igualment en repòs.</p></div>
+  <div class="card">
+    <h3>Afegir entrenament a mà</h3>
+    <div class="grid2">
+      <div class="full"><label for="asp">Esport</label><select id="asp"></select></div>
+      <div><label for="amin">Minuts</label><input id="amin" type="number" min="1" max="600" inputmode="numeric" placeholder="60"></div>
+      <div><label for="aint">Intensitat</label><select id="aint"><option value="0">Suau</option><option value="1" selected>Moderada</option><option value="2">Forta</option></select></div>
+    </div>
+    <button class="wide" id="aadd" style="margin-top:12px">Afegir</button>
+  </div>
+  <div class="card" id="srcHelp"></div>
+</section>
+
+<section data-v="progres">
+  <h1 id="wkh">Setmana</h1>
+  <p class="note" id="wksub" style="margin:-6px 0 12px"></p>
+  <div class="figs" id="wkf"></div>
+  <div class="card"><div class="wk" id="wk"></div><p class="note" style="margin-top:12px">Barra: el que has menjat. Marca vermella: l'objectiu del dia, que puja i baixa amb l'entrenament.</p></div>
+  <h1 id="prh" style="margin-top:26px">Pes</h1>
+  <p class="note" id="prsub" style="margin:-6px 0 12px"></p>
+  <div class="figs" id="prf"></div>
+  <div class="card"><div class="chart"><svg id="wcs" role="img" aria-label="Evolució del pes"></svg></div></div>
+  <div class="card">
+    <h3>Nou pesatge</h3>
+    <p class="note" style="margin-top:0">Millor sempre igual: en dejú, al matí, un o dos cops per setmana.</p>
+    <div class="grid2" style="margin-top:10px">
+      <div class="full"><label for="wd">Data</label><input id="wd" type="date"></div>
+      <div><label for="wkg">Pes kg</label><input id="wkg" type="number" step="0.1" inputmode="decimal"></div>
+      <div><label for="wbf">% greix</label><input id="wbf" type="number" step="0.1" inputmode="decimal" placeholder="opcional"></div>
+    </div>
+    <button class="wide" id="wadd" style="margin-top:12px">Desa el pesatge</button>
+    <div style="overflow-x:auto"><table class="wt" id="wtab"></table></div>
+  </div>
+</section>
+
+<section data-v="ajustos">
+  <h1>Ajustos</h1>
+  <div class="card">
+    <h3>El teu perfil</h3>
+    <div class="grid2" style="margin-top:10px">
+      <div><label for="p_sex">Sexe</label><select id="p_sex"><option value="h">Home</option><option value="d">Dona</option></select></div>
+      <div><label for="p_age">Edat</label><input id="p_age" type="number" inputmode="numeric"></div>
+      <div><label for="p_height">Alçada cm</label><input id="p_height" type="number" inputmode="numeric"></div>
+      <div><label for="p_weight">Pes kg</label><input id="p_weight" type="number" step="0.1" inputmode="decimal"></div>
+      <div><label for="p_bf">% greix actual</label><input id="p_bf" type="number" step="0.5" inputmode="decimal"></div>
+      <div><label for="p_tbf">% greix objectiu</label><input id="p_tbf" type="number" step="0.5" inputmode="decimal"></div>
+      <div class="full"><label for="p_neat">Dia a dia fora de l'esport</label><select id="p_neat"><option value="1.2">Molt assegut (oficina, cotxe)</option><option value="1.35">Una mica actiu (camino, estic de peu)</option><option value="1.5">Actiu (feina física)</option><option value="1.65">Molt actiu (feina dura)</option></select></div>
+      <div class="full"><label for="p_pace">Ritme per baixar greix</label><select id="p_pace"><option value="10">Suau: dèficit del 10%</option><option value="15">Moderat: dèficit del 15%</option><option value="20">Ràpid: dèficit del 20%</option></select></div>
+      <div><label for="p_prot">Proteïna g/kg</label><input id="p_prot" type="number" step="0.1" inputmode="decimal"></div>
+      <div><label for="p_watch">Fiabilitat rellotge %</label><input id="p_watch" type="number" step="5" inputmode="numeric"></div>
+    </div>
+    <p class="note">% de greix: bàscula d'impedància, plecs o DEXA; buit si no el saps. Proteïna en dèficit: 1,8–2,4 g/kg. Els rellotges solen sobreestimar les calories: 85–90% és prudent. El darrer pesatge té prioritat sobre el pes i el % d'aquí.</p>
+    <button class="wide" id="psave" style="margin-top:12px">Desa el perfil</button>
+    <p class="msg ok" id="pmsg"></p>
+  </div>
+  <div class="card" id="conn"></div>
+  <div class="card">
+    <h3>Les teves dades</h3>
+    <p class="note" style="margin-top:0" id="dataNote"></p>
+    <div class="row"><button class="ghost" id="exp">Copia les dades</button><a class="btn ghost" id="dl" hidden download="dieta-esportista.json" href="#">Descarrega còpia</a></div>
+    <label for="impT" style="margin-top:12px">Importa dades d'una altra còpia</label>
+    <textarea id="impT" placeholder="Enganxa aquí el text copiat"></textarea>
+    <button class="ghost" id="imp" style="margin-top:8px">Importa</button>
+    <p class="msg" id="dmsg"></p>
+  </div>
+  <details class="card how">
+    <summary>Com es calcula</summary>
+    <ul>
+      <li><b>Basal:</b> Katch-McArdle, 370 + 21,6 × massa magra, si saps el % de greix. Si no, Mifflin-St Jeor amb edat, alçada i pes.</li>
+      <li><b>Dia a dia:</b> el basal multiplicat pel factor d'activitat fora de l'esport.</li>
+      <li><b>Esport:</b> calories de Strava o Garmin × fiabilitat, menys la part basal d'aquells minuts, perquè no es compti dues vegades.</li>
+      <li><b>Dèficit:</b> un percentatge de la despesa total. Entre el 10 i el 20% es perd greix mantenint el rendiment.</li>
+      <li><b>Energia disponible:</b> (menjar − esport) ÷ massa magra. Per sota de 30 kcal/kg augmenta el risc de perdre múscul, lesionar-se i rendir menys (RED-S), així que l'objectiu mai baixa d'aquí.</li>
+      <li><b>Macros:</b> proteïna fixa per kg de pes; greix com a mínim 0,8 g/kg o el 22% de les calories; la resta, carbohidrats. Els dies de més entrenament et toquen més carbohidrats.</li>
+      <li><b>Greix:</b> 1 kg de greix corporal ≈ 7.700 kcal de dèficit acumulat.</li>
+    </ul>
+  </details>
+  <p class="note">Eina d'estimació per organitzar-te. No substitueix un dietista-nutricionista, sobretot si tens alguna condició mèdica.</p>
+</section>
+</main>
+
+<nav class="tabs" aria-label="Pantalles"><div class="in">
+  <a href="#avui" data-t="avui"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Avui</a>
+  <a href="#menjar" data-t="menjar"><svg class="i" viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2.2 2-2.2 6.5 0 8v10"/></svg>Menjar</a>
+  <button class="fab" id="fab" aria-label="Fotografia el plat"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+  <a href="#entrenos" data-t="entrenos"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Entrenos</a>
+  <a href="#progres" data-t="progres"><svg class="i" viewBox="0 0 24 24"><path d="M5 20V11M11 20V5M17 20v-7M3 20h18"/></svg>Progrés</a>
+</div></nav>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="gal" accept="image/*" hidden>
+<div class="scrim" id="scrim" hidden></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Resultat de l'anàlisi" hidden><div class="grab"></div><div id="sheetB"></div></div>
+<div class="toast" id="toast" hidden><span id="tmsg"></span><button id="tundo">Desfés</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=n=>Math.round(+n||0).toLocaleString('ca-ES');
+const f1=n=>(+n||0).toLocaleString('ca-ES',{minimumFractionDigits:1,maximumFractionDigits:1});
+const iso=z=>z.getFullYear()+'-'+String(z.getMonth()+1).padStart(2,'0')+'-'+String(z.getDate()).padStart(2,'0');
+const dt=s=>{const a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2])};
+const addD=(s,n)=>{const z=dt(s);z.setDate(z.getDate()+n);return iso(z)};
+const fmt=(s,o)=>new Intl.DateTimeFormat('ca-ES',o).format(dt(s));
+const hm=z=>z.toLocaleTimeString('ca-ES',{hour:'2-digit',minute:'2-digit'});
+const num=x=>{const n=Number(x);return isFinite(n)&&n>=0?Math.min(n,20000):0};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const TODAY=iso(new Date());
+const DEF={sex:'h',age:30,height:175,weight:75,bf:18,tbf:12,neat:1.35,pace:15,prot:2.2,watch:90};
+const LIM={age:[14,90],height:[130,220],weight:[35,200],bf:[0,60],tbf:[5,40],neat:[1.1,1.8],pace:[5,25],prot:[1.4,3],watch:[50,110]};
+const PF=['sex','age','height','weight','bf','tbf','neat','pace','prot','watch'];
+const SRC=['strava','garmin','manual'];
+const MEALS=[['esm','Esmorzar'],['din','Dinar'],['ber','Berenar'],['sop','Sopar'],['snk','Snack o entreno']];
+const MID=MEALS.map(m=>m[0]);
+const SPORTS=[['run','Córrer',[8,10,12.5]],['ride','Bici',[5,8,11]],['gym','Gimnàs',[3.5,5,6]],['padel','Pàdel',[5,6,7.5]],['swim','Natació',[6,8,10]],['futsal','Futbol sala',[6,8,10]],['hiit','HIIT o funcional',[6,8,10]],['walk','Caminar',[3,3.8,5]]];
+const TN={run:'Córrer',running:'Córrer',trailrun:'Trail',trail_running:'Trail',virtualrun:'Córrer (cinta)',treadmill_running:'Córrer (cinta)',ride:'Bici',cycling:'Bici',road_biking:'Bici',virtualride:'Bici (rodet)',indoor_cycling:'Bici (rodet)',gravelride:'Gravel',mountainbikeride:'BTT',mountain_biking:'BTT',weighttraining:'Gimnàs',strength_training:'Gimnàs',workout:'Entrenament',cardio:'Cardio',padel:'Pàdel',tennis:'Tennis',swim:'Natació',lap_swimming:'Natació',open_water_swimming:'Natació',walk:'Caminar',walking:'Caminar',hike:'Excursió',hiking:'Excursió',soccer:'Futbol',crossfit:'Crossfit',highintensityintervaltraining:'HIIT',hiit:'HIIT',yoga:'Ioga',rowing:'Rem',indoor_rowing:'Rem'};
+const TM={run:10,running:10,trailrun:10,trail_running:10,ride:7,cycling:7,virtualride:7,indoor_cycling:7,weighttraining:5,strength_training:5,workout:6,padel:6,swim:8,lap_swimming:8,walk:3.8,walking:3.8,hike:6,hiking:6,soccer:8,yoga:2.5};
+const tkey=t=>String(t||'').toLowerCase().replace(/[\s-]+/g,'_');
+const INT=['suau','moderada','forta'];
+const THRE=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
+
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+let KEYS=LS.get('dieta.keys',{});
+let ACTS=LS.get('dieta.acts',null)||{};ACTS.strava=ACTS.strava||{};ACTS.garmin=ACTS.garmin||{};ACTS.synced=ACTS.synced||{};
+
+const S={profile:null,weighins:[],days:{},ext:{strava:{},garmin:{}},sel:TODAY,st:'',note:'',mode:'boot'};
+let db=null,mcp=null,sample=null,undoFn=null,toastT=0,extUnsub=null,extKey='',needsAllow=false,PEND=null,FQ=[];
+
+function cleanProf(o){o=o||{};const p={confirmed:!!o.confirmed,src:SRC.includes(o.src)?o.src:'strava'};for(const k of PF){if(k==='sex'){p.sex=o.sex==='d'?'d':'h';continue}let n=Number(o[k]);if(k==='bf'&&(!isFinite(n)||n<=0)){p.bf=0;continue}if(!isFinite(n)||n<=0)n=DEF[k];p[k]=Math.min(LIM[k][1],Math.max(LIM[k][0],n))}return p}
+function cleanW(list){return(Array.isArray(list)?list:[]).filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.d)).map(x=>({d:x.d,kg:num(x.kg),bf:num(x.bf)})).sort((a,b)=>a.d<b.d?-1:1)}
+function cleanDay(o){o=o||{};return{food:(Array.isArray(o.food)?o.food:[]).map(f=>({id:String(f.id||uid()),name:String(f.name||'Aliment').slice(0,120),kcal:num(f.kcal),p:num(f.p),c:num(f.c),g:num(f.g),meal:MID.includes(f.meal)?f.meal:'snk',th:typeof f.th==='string'&&f.th.length<30000&&THRE.test(f.th)?f.th:''})),manual:(Array.isArray(o.manual)?o.manual:[]).map(a=>({id:String(a.id||uid()),sp:String(a.sp||'run'),min:num(a.min),i:[0,1,2].includes(+a.i)?+a.i:1}))}}
+const prof=()=>S.profile||cleanProf(DEF);
+const day=d=>S.days[d]||(S.days[d]={food:[],manual:[]});
+function bodyAt(d){const p=prof();let w=p.weight,bf=p.bf;for(const x of S.weighins){if(x.d<=d){if(x.kg)w=x.kg;if(x.bf)bf=x.bf}}return{w,bf}}
+const mealNow=()=>{const h=new Date().getHours()+new Date().getMinutes()/60;return h<5?'snk':h<11?'esm':h<16.5?'din':h<19.5?'ber':h<23.5?'sop':'snk'};
+
+function actsOf(d,w){
+  const src=prof().src,ext=src==='manual'?[]:(S.ext[src][d]||[]);
+  const a1=ext.map(a=>{const k=tkey(a.type);let kcal=a.kcal,est=false;if(!kcal){kcal=(TM[k]||6)*w*a.min/60;est=true}return{id:a.id,src:'ext',name:a.name,label:TN[k]||a.type||'Activitat',min:a.min,kcal,est}});
+  const a2=((S.days[d]||{}).manual||[]).map(a=>{const sp=SPORTS.find(s=>s[0]===a.sp)||SPORTS[0];return{id:a.id,src:'man',name:sp[1],label:'A mà, intensitat '+INT[a.i],min:a.min,kcal:sp[2][a.i]*w*a.min/60,est:true}});
+  return a1.concat(a2);
+}
+function calc(d){
+  const p=prof(),{w,bf}=bodyAt(d);
+  const lbm=bf>0?w*(1-bf/100):0;
+  const bmr=lbm?370+21.6*lbm:10*w+6.25*p.height-5*p.age+(p.sex==='h'?5:-161);
+  const ffm=lbm||w*(p.sex==='h'?.82:.72);
+  const acts=actsOf(d,w);let ex=0,min=0;
+  for(const a of acts){a.net=Math.max(0,a.kcal*p.watch/100-bmr/1440*a.min);ex+=a.net;min+=a.min}
+  const base=bmr*p.neat,tdee=base+ex,def=tdee*p.pace/100,t0=tdee-def,floor=30*ffm+ex;
+  const target=Math.max(t0,floor),adj=target-t0;
+  const prot=p.prot*w,fat=Math.max(.8*w,target*.22/9),carb=Math.max(0,(target-prot*4-fat*9)/4);
+  const food=(S.days[d]||{}).food||[];const eat={k:0,p:0,c:0,g:0};
+  for(const f of food){eat.k+=f.kcal;eat.p+=f.p;eat.c+=f.c;eat.g+=f.g}
+  return{p,w,bf,ffm,bmr,katch:!!lbm,acts,ex,min,base,tdee,def,target,adj,prot,fat,carb,food,eat,ea:(target-ex)/ffm,cr:min<30?[3,5]:min<90?[5,7]:[6,10]};
+}
+
+/* ---------- render ---------- */
+let C=null;
+function renderToday(){
+  const c=C=calc(S.sel);
+  $('onb').hidden=!!prof().confirmed;
+  const M=[['Proteïna',c.eat.p,c.prot,'var(--red)'],['Carbohidrats',c.eat.c,c.carb,'var(--amb)'],['Greix',c.eat.g,c.fat,'var(--blu)'],['Objectiu',c.eat.k,c.target,'var(--ink)']];
+  $('pills').innerHTML=M.map((m,i)=>'<div class="pill"><div class="t">'+m[0]+'</div><div class="n">'+nf(m[1])+' <small>/ '+nf(m[2])+(i<3?' g':' kcal')+'</small></div><div class="bar"><i style="width:'+Math.min(100,m[2]?m[1]/m[2]*100:0).toFixed(1)+'%;background:'+m[3]+'"></i></div></div>').join('');
+  $('sEat').textContent=nf(c.eat.k);$('sEx').textContent=nf(c.ex);
+  $('sExS').textContent='kcal · '+c.acts.length+(c.acts.length===1?' sessió':' sessions');
+  const cpk=c.carb/c.w;
+  let t='<b>'+(c.ea>=45?'Dia per menjar bé.':c.ea>=30.5?'Dèficit en zona segura.':'Dia d\'entrenament fort.')+'</b> ';
+  t+=c.ea>=45?'Amb aquest objectiu el greix baixarà poc; és normal en dies de descans si el ritme és suau.':c.ea>=30.5?'Perds greix sense posar en risc el múscul ni el rendiment.':'L\'objectiu està al mínim d\'energia segur (30 kcal/kg magre): avui prioritza recuperar, el dèficit es fa els dies suaus.';
+  t+=' Et toquen '+f1(cpk)+' g/kg de carbohidrats';
+  t+=cpk<c.cr[0]?'; amb '+nf(c.min)+' min d\'esport l\'ideal seria '+c.cr[0]+'–'+c.cr[1]+' g/kg, així que posa\'ls al voltant dels entrenaments i retalla greix.':'.';
+  $('coach').innerHTML=t;
+  const rows=[['Metabolisme basal<small>'+(c.katch?'Katch-McArdle, '+f1(c.ffm)+' kg magres':'Mifflin-St Jeor')+'</small>',nf(c.bmr)],['Dia a dia fora de l\'esport<small>×'+String(c.p.neat).replace('.',',')+'</small>','+'+nf(c.base-c.bmr)],['Esport<small>net, '+nf(c.p.watch)+'% del rellotge</small>','+'+nf(c.ex)],['Despesa total',nf(c.tdee)],['Dèficit<small>'+nf(c.p.pace)+'% per baixar greix</small>','−'+nf(c.def)]];
+  if(c.adj>1)rows.push(['Protecció energia disponible<small>mínim 30 kcal/kg magre</small>','+'+nf(c.adj)]);
+  $('eq').innerHTML=rows.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('')+'<tr class="tot"><td>Objectiu</td><td>'+nf(c.target)+' kcal</td></tr>';
+  $('eqs').textContent='Com surt l\'objectiu de '+nf(c.target)+' kcal';
+}
+function drawTrack(){
+  const s=$('trs'),W=s.clientWidth,H=s.clientHeight;if(!W||!H||!C)return;
+  const c=C,pad=3,lw=Math.max(10,Math.min(28,H*.078));
+  const R=ins=>{const w=W-2*ins,h=H-2*ins;return'x="'+ins.toFixed(1)+'" y="'+ins.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="'+(h/2).toFixed(1)+'"'};
+  const V=[[c.eat.k,c.target,'var(--ink)'],[c.eat.p,c.prot,'var(--red)'],[c.eat.c,c.carb,'var(--amb)'],[c.eat.g,c.fat,'var(--blu)']];
+  let o='<rect '+R(pad)+' fill="var(--lane)"/>';
+  for(let i=0;i<=4;i++)o+='<rect '+R(pad+lw*i)+' fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="1.5"/>';
+  V.forEach((v,i)=>{const pc=v[1]?Math.min(100,v[0]/v[1]*100):0;if(pc>.4)o+='<rect '+R(pad+lw*i+lw/2)+' pathLength="100" fill="none" stroke="'+v[2]+'" stroke-width="'+(lw*.56).toFixed(1)+'" stroke-linecap="round" stroke-dasharray="'+pc.toFixed(2)+' 100"/>'});
+  const gi=pad+lw*4+3,gh=H-2*gi,gw=W-2*gi;
+  o+='<rect '+R(gi)+' fill="var(--grass)"/>';
+  const rem=c.target-c.eat.k,fs=Math.max(24,Math.min(gh*.42,gw*.2)),ls=Math.max(13,Math.min(16,fs*.3));
+  const y=H/2+fs*.3-ls*.55;
+  o+='<text x="'+W/2+'" y="'+y.toFixed(1)+'" text-anchor="middle" fill="#fff" style="stroke:none;font:700 '+fs.toFixed(1)+'px \'Barlow Condensed\',sans-serif">'+(rem>=0?nf(rem):'+'+nf(-rem))+'</text>';
+  o+='<text x="'+W/2+'" y="'+(y+ls*1.45).toFixed(1)+'" text-anchor="middle" fill="#fff" style="stroke:none;font:500 '+ls.toFixed(1)+'px Barlow,sans-serif">'+(rem>=0?'kcal per menjar':'kcal per sobre')+'</text>';
+  s.innerHTML=o;
+}
+function freq(){const m={};const ds=Object.keys(S.days).sort();for(const d of ds)for(const f of S.days[d].food){const k=f.name.replace(/ ×[\d,.]+$/,'');const o=m[k]||(m[k]={name:k,n:0});o.n++;Object.assign(o,{kcal:f.kcal,p:f.p,c:f.c,g:f.g})}return Object.values(m).sort((a,b)=>b.n-a.n).slice(0,8)}
+function renderFood(){
+  const c=C,by={};
+  c.food.forEach((f,i)=>{(by[f.meal]=by[f.meal]||[]).push([i,f])});
+  $('meals').innerHTML=c.food.length?MEALS.filter(m=>by[m[0]]).map(m=>{const L=by[m[0]],t=L.reduce((s,x)=>s+x[1].kcal,0);return'<div class="card"><div class="mh"><h3>'+m[1]+'</h3><b>'+nf(t)+' kcal</b></div><ul class="list">'+L.map(([i,f])=>'<li>'+(f.th?'<img class="th" alt="" src="'+esc(f.th)+'">':'<span class="th0"></span>')+'<span>'+esc(f.name)+'<small>P '+nf(f.p)+' · C '+nf(f.c)+' · G '+nf(f.g)+' g</small></span><span class="k">'+nf(f.kcal)+'</span><button class="x" data-del="food" data-i="'+i+'" aria-label="Elimina">×</button></li>').join('')+'</ul></div>'}).join(''):'<div class="card empty">Encara no has apuntat res aquest dia. Fes una foto del plat i se\'n calculen les calories.</div>';
+  FQ=freq();$('freqW').hidden=!FQ.length;
+  $('freq').innerHTML=FQ.map((f,i)=>'<button class="chip" data-fq="'+i+'">'+esc(f.name)+' · '+nf(f.kcal)+'</button>').join('');
+  $('aiNote').textContent=aiReady()?'':(S.mode==='local'?'Per calcular calories a partir de fotos o text des d\'aquesta web, afegeix una clau d\'API d\'Anthropic a Ajustos. Des de claude.ai funciona sense clau.':'');
+}
+function renderActs(){
+  const c=C,src=prof().src;
+  for(const b of $('srcSeg').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.src===src));
+  $('acts').innerHTML=c.acts.length?c.acts.map(a=>'<li><span>'+esc(a.name)+'<small>'+esc(a.label)+' · '+nf(a.min)+' min'+(a.est?' · kcal estimades':' · '+nf(a.kcal)+' kcal bruts')+'</small></span><span class="k">'+nf(a.net)+' kcal</span>'+(a.src==='man'?'<button class="x" data-del="act" data-id="'+esc(a.id)+'" aria-label="Elimina">×</button>':'<span></span>')+'</li>').join(''):'<li class="empty">Dia de descans: cap entrenament.</li>';
+  $('exTot').textContent=nf(c.ex)+' kcal';
+  $('stv').textContent=src==='manual'?'Només es compten els entrenaments que afegeixis a mà.':S.st;
+  const loc=S.mode==='local';
+  $('stsync').hidden=src==='manual'||(loc&&src==='garmin');
+  $('stsync').textContent=needsAllow?'Dona permís':'Actualitza';
+  $('gimp').hidden=!(loc&&src==='garmin');
+  let h='';
+  if(src==='strava')h=loc?'<h3>Strava</h3><p class="note" style="margin-top:0">Connecta Strava a <a href="#ajustos">Ajustos</a> per portar les calories de cada activitat.</p>':'<h3>Strava</h3><p class="note" style="margin-top:0">Es llegeix amb el teu connector de Strava de claude.ai. Les calories surten de cada activitat.</p>';
+  if(src==='garmin')h=loc?'<h3>Garmin</h3><p class="note" style="margin-top:0">Garmin no deixa connectar webs personals directament. Exporta les activitats des de connect.garmin.com (Activitats, Totes les activitats, Exporta CSV) i importa el fitxer aquí. Si el teu Garmin ja s\'envia a Strava, tria Strava: així no es compta res dues vegades.</p>':'<h3>Garmin</h3><p class="note" style="margin-top:0">Es llegeix a través del connector athletedata de claude.ai. Primer connecta el rellotge a <a href="https://www.athletedata.health/dashboard/integrations" target="_blank" rel="noopener">athletedata.health</a> i activa-hi el pla. Si el Garmin ja s\'envia a Strava, tria Strava per no comptar res dues vegades.</p>';
+  if(src==='manual')h='<h3>Només a mà</h3><p class="note" style="margin-top:0">Les calories s\'estimen amb valors MET segons esport, minuts, intensitat i el teu pes.</p>';
+  $('srcHelp').innerHTML=h;
+}
+function renderWeek(){
+  const days=[];for(let i=6;i>=0;i--)days.push(addD(S.sel,-i));
+  const cs=days.map(d=>[d,calc(d)]);
+  const mx=Math.max(1,...cs.map(x=>Math.max(x[1].target,x[1].eat.k)))*1.04;
+  $('wk').innerHTML=cs.map(([d,c])=>'<span class="dl2'+(d===S.sel?' sel':'')+'">'+esc(fmt(d,{weekday:'short',day:'numeric'}))+'</span><div class="bar"><i style="width:'+(c.eat.k/mx*100).toFixed(1)+'%;background:'+(c.eat.k>c.target*1.05?'var(--warn)':'var(--ink)')+'"></i><span class="tg" style="left:'+(c.target/mx*100).toFixed(1)+'%"></span></div><span class="v">'+(c.eat.k?nf(c.eat.k):'–')+' / '+nf(c.target)+'<small>esport '+nf(c.ex)+'</small></span>').join('');
+  const lg=cs.filter(x=>x[1].eat.k>0),bal=lg.reduce((s,x)=>s+x[1].tdee-x[1].eat.k,0);
+  const exT=cs.reduce((s,x)=>s+x[1].ex,0),minT=cs.reduce((s,x)=>s+x[1].min,0),pl=cs.reduce((s,x)=>s+x[1].tdee-x[1].target,0);
+  $('wkh').textContent=lg.length?(bal>0?'Dèficit de '+nf(bal)+' kcal en 7 dies':nf(-bal)+' kcal per sobre en 7 dies'):'Pla: dèficit de '+nf(pl)+' kcal en 7 dies';
+  $('wksub').textContent=fmt(days[0],{day:'numeric',month:'short'})+' – '+fmt(days[6],{day:'numeric',month:'short'})+' · '+lg.length+' de 7 dies amb el menjar apuntat';
+  const F=[[f1(minT/60)+' h','d\'esport'],[nf(exT),'kcal d\'esport netes'],[f1((lg.length?bal:pl)/7700)+' kg',lg.length?'greix perdut (estimat)':'greix si compleixes']];
+  $('wkf').innerHTML=F.map(f=>'<div class="fg"><span class="n">'+f[0]+'</span><small>'+f[1]+'</small></div>').join('');
+}
+function plan(){const c=calc(S.sel),tw=c.ffm/(1-c.p.tbf/100),lose=Math.max(0,c.w-tw);let pl=0;for(let i=0;i<7;i++){const k=calc(addD(S.sel,-i));pl+=k.tdee-k.target}return{c,tw,lose,rate:pl/7700}}
+function renderProg(){
+  const{c,tw,lose,rate}=plan(),p=c.p,tb=String(p.tbf).replace('.',',');
+  $('prh').textContent=lose>.3?'Et queden uns '+f1(lose)+' kg de greix':'Ja ets al '+tb+'% de greix o molt a prop';
+  let sub='Mantenint la massa magra ('+f1(c.ffm)+' kg), el '+tb+'% de greix són uns '+f1(tw)+' kg de pes.';
+  if(lose>.3&&rate>0)sub+=' Al ritme del pla ('+f1(rate)+' kg/setmana) hi arribaries cap a '+fmt(addD(S.sel,Math.round(lose/rate*7)),{month:'long',year:'numeric'})+'.';
+  if(rate>c.w*.01)sub+=' Compte: més de l\'1% del pes per setmana posa en risc el múscul.';
+  if((p.sex==='h'&&p.tbf<8)||(p.sex==='d'&&p.tbf<15))sub+=' Aquest % objectiu és molt baix per mantenir-lo i per a la salut; valora apujar-lo.';
+  if(!c.bf)sub='Posa el teu % de greix a Ajustos o en un pesatge per calcular el pes objectiu.';
+  $('prsub').textContent=sub;
+  const lastW=[...S.weighins].reverse().find(x=>x.kg);
+  const F=[[f1(c.w)+' kg',lastW?'pes ('+fmt(lastW.d,{day:'numeric',month:'short'})+')':'pes del perfil'],[c.bf?f1(c.bf)+'%':'–','greix actual'],[f1(tw)+' kg','pes objectiu']];
+  $('prf').innerHTML=F.map(f=>'<div class="fg"><span class="n">'+f[0]+'</span><small>'+esc(f[1])+'</small></div>').join('');
+  const L=[...S.weighins].reverse();
+  $('wtab').innerHTML=L.length?'<tr><th>Data</th><th>Pes</th><th>% greix</th><th></th></tr>'+L.map(x=>'<tr><td>'+esc(fmt(x.d,{day:'numeric',month:'short',year:'2-digit'}))+'</td><td>'+(x.kg?f1(x.kg)+' kg':'–')+'</td><td>'+(x.bf?f1(x.bf)+'%':'–')+'</td><td><button class="x" data-del="w" data-d="'+esc(x.d)+'" aria-label="Elimina">×</button></td></tr>').join(''):'<tr><td class="note">Encara no hi ha pesatges.</td></tr>';
+}
+function drawW(){
+  const s=$('wcs'),W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  const pts=S.weighins.filter(x=>x.kg),{tw}=plan();
+  if(pts.length<2){s.innerHTML='<text x="'+W/2+'" y="'+H/2+'" text-anchor="middle" fill="var(--mut)" font-size="15">Amb dos pesatges veuràs la tendència</text>';return}
+  const m={l:36,r:14,t:20,b:28},t0=dt(pts[0].d).getTime(),t1=Math.max(t0+864e5,dt(pts[pts.length-1].d).getTime());
+  const ys=pts.map(x=>x.kg).concat(isFinite(tw)?[tw]:[]),y0=Math.floor(Math.min(...ys)-.5),y1=Math.ceil(Math.max(...ys)+.5);
+  const X=t=>m.l+(t-t0)/(t1-t0)*(W-m.l-m.r),Y=v=>m.t+(y1-v)/(y1-y0)*(H-m.t-m.b);
+  let o='';const st=Math.max(1,Math.ceil((y1-y0)/4));
+  for(let v=y0;v<=y1;v+=st)o+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--line)"/><text x="'+(m.l-6)+'" y="'+(Y(v)+5)+'" text-anchor="end" font-size="13" fill="var(--mut)">'+v+'</text>';
+  if(isFinite(tw))o+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+Y(tw)+'" y2="'+Y(tw)+'" stroke="var(--grass)" stroke-width="2" stroke-dasharray="6 5"/><text x="'+(W-m.r)+'" y="'+(Y(tw)-8)+'" text-anchor="end" font-size="13" fill="var(--grass)">objectiu '+f1(tw)+' kg</text>';
+  o+='<path d="'+pts.map((x,i)=>(i?'L':'M')+X(dt(x.d).getTime()).toFixed(1)+' '+Y(x.kg).toFixed(1)).join(' ')+'" fill="none" stroke="var(--red)" stroke-width="3" stroke-linejoin="round"/>';
+  pts.forEach(x=>{o+='<circle cx="'+X(dt(x.d).getTime()).toFixed(1)+'" cy="'+Y(x.kg).toFixed(1)+'" r="4" fill="var(--red)"/>'});
+  const a=pts[0],b=pts[pts.length-1];
+  o+='<text x="'+X(dt(b.d).getTime()).toFixed(1)+'" y="'+(Y(b.kg)-12).toFixed(1)+'" text-anchor="end" font-size="14" font-weight="600" fill="var(--ink)">'+f1(b.kg)+' kg</text>';
+  o+='<text x="'+m.l+'" y="'+(H-6)+'" font-size="13" fill="var(--mut)">'+esc(fmt(a.d,{day:'numeric',month:'short'}))+'</text><text x="'+(W-m.r)+'" y="'+(H-6)+'" text-anchor="end" font-size="13" fill="var(--mut)">'+esc(fmt(b.d,{day:'numeric',month:'short'}))+'</text>';
+  s.innerHTML=o;
+}
+function renderConn(){
+  const el=$('conn');
+  if(S.mode!=='local'){el.innerHTML='<h3>Connexions</h3><p class="note" style="margin-top:0">Aquí l\'app fa servir el teu compte de claude.ai: Strava amb el teu connector, Garmin amb athletedata i les fotos les analitza Claude. No cal cap clau.</p>';return}
+  const host=esc(location.hostname||'marticb3.github.io'),con=!!KEYS.tok;
+  el.innerHTML='<h3>Connexions</h3>'+
+  '<p class="note" style="margin-top:0">Les claus es desen només en aquest navegador.</p>'+
+  '<h3 style="margin-top:14px">Strava '+(con?'<span class="ok">· connectat</span>':'')+'</h3>'+
+  (con?'<div class="row"><button class="ghost" id="stOff">Desconnecta</button></div>':
+  '<ol class="note" style="padding-left:20px"><li>Crea una aplicació a <a href="https://www.strava.com/settings/api" target="_blank" rel="noopener">strava.com/settings/api</a>. A «Authorization Callback Domain» posa <code>'+host+'</code>.</li><li>Copia aquí el Client ID i el Client Secret.</li></ol>'+
+  '<div class="grid2"><div><label for="stId">Client ID</label><input id="stId" inputmode="numeric" value="'+esc(KEYS.stId||'')+'"></div><div><label for="stSec">Client Secret</label><input id="stSec" type="password" value="'+esc(KEYS.stSec||'')+'"></div></div><button class="wide" id="stOn" style="margin-top:10px">Connecta Strava</button>')+
+  '<h3 style="margin-top:18px">Fotos del menjar '+(KEYS.anth?'<span class="ok">· activades</span>':'')+'</h3>'+
+  '<p class="note" style="margin-top:0">Fora de claude.ai, l\'anàlisi de fotos fa servir la teva clau d\'API d\'Anthropic (<a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>). Cada foto té un cost petit a la teva factura de l\'API.</p>'+
+  '<div class="inrow"><input id="anth" type="password" placeholder="sk-ant-…" value="'+esc(KEYS.anth||'')+'"><button id="anthS">Desa</button></div>'+
+  '<p class="note">Instal·la-la com una app: al mòbil, menú del navegador, «Afegeix a la pantalla d\'inici».</p>';
+  const on=$('stOn');if(on)on.onclick=()=>{KEYS.stId=$('stId').value.trim();KEYS.stSec=$('stSec').value.trim();LS.set('dieta.keys',KEYS);if(!/^\d+$/.test(KEYS.stId)||!KEYS.stSec){toast('Falten el Client ID o el Secret');return}location.href='https://www.strava.com/oauth/authorize?client_id='+encodeURIComponent(KEYS.stId)+'&redirect_uri='+encodeURIComponent(location.origin+location.pathname)+'&response_type=code&approval_prompt=auto&scope=read,activity:read_all&state=strava'};
+  const off=$('stOff');if(off)off.onclick=()=>{KEYS.tok=null;LS.set('dieta.keys',KEYS);S.st='Strava desconnectat.';render()};
+  $('anthS').onclick=()=>{KEYS.anth=$('anth').value.trim();LS.set('dieta.keys',KEYS);toast(KEYS.anth?'Clau desada: ja pots fer fotos':'Clau esborrada');render()};
+}
+function fillProf(force){const a=document.activeElement;if(!force&&a&&a.closest&&a.closest('[data-v=ajustos]'))return;const p=prof();for(const k of PF)$('p_'+k).value=k==='bf'&&!p.bf?'':String(p[k])}
+function render(){
+  $('dlab').textContent=S.sel===TODAY?'Avui, '+fmt(S.sel,{day:'numeric',month:'short'}):fmt(S.sel,{weekday:'long',day:'numeric',month:'short'});
+  $('note').hidden=!S.note;$('note').textContent=S.note;
+  renderToday();drawTrack();renderFood();renderActs();renderWeek();renderProg();drawW();
+  if(document.activeElement===document.body||!document.activeElement||!document.activeElement.closest('#conn'))renderConn();
+  $('dataNote').textContent=S.mode==='local'?'Les dades es desen en aquest navegador. Per passar-les a un altre dispositiu o a claude.ai, copia-les aquí i importa-les allà.':'Les dades es desen al teu compte de claude.ai. Pots copiar-les per portar-les a la versió web.';
+  $('dl').hidden=S.mode!=='local';
+}
+
+/* ---------- views ---------- */
+const VIEWS=['avui','menjar','entrenos','progres','ajustos'];
+function show(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'avui';for(const s of document.querySelectorAll('section[data-v]'))s.classList.toggle('on',s.dataset.v===v);for(const a of document.querySelectorAll('.tabs a'))a.toggleAttribute('aria-current',a.dataset.t===v),a.dataset.t===v&&a.setAttribute('aria-current','page');window.scrollTo(0,0);requestAnimationFrame(()=>{drawTrack();drawW()})}
+addEventListener('hashchange',show);
+
+/* ---------- saving ---------- */
+const Q={};
+function put(path,data){Q[path]=(Q[path]||Promise.resolve()).then(()=>db.doc(path).set(data)).catch(e=>{S.note=e&&e.code==='quota_exceeded'?'L\'espai de dades és ple: esborra dies antics.':'No s\'ha pogut desar l\'últim canvi. Torna-ho a provar.';render()})}
+function persist(){if(S.mode==='local'&&!LS.set('dieta.v1',{profile:S.profile,weighins:S.weighins,days:S.days})){S.note='El navegador no deixa desar més dades (memòria plena o mode privat).'}}
+function saveDay(d){const D=day(d);if(db)put('days/'+d,{food:D.food,manual:D.manual});else persist()}
+function saveW(){if(db)put('config/weighins',{list:S.weighins});else persist()}
+function saveProf(){if(db)put('config/profile',S.profile);else persist()}
+function toast(m,fn){undoFn=fn||null;$('tmsg').textContent=m;$('tundo').hidden=!fn;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{$('toast').hidden=true;undoFn=null},5000)}
+
+/* ---------- activities: claude.ai connectors ---------- */
+function parsePl(res){let pl=res&&res.payload;if(typeof pl==='string'){try{pl=JSON.parse(pl)}catch(e){}}return pl}
+function ingestStrava(res,a,b){const pl=parsePl(res),arr=pl&&Array.isArray(pl.activities)?pl.activities:null;
+  if(!arr){S.st='Strava ha respost en un format inesperat; afegeix els entrenaments a mà.';return}
+  for(let d=a;d<=b;d=addD(d,1))S.ext.strava[d]=[];
+  for(const x of arr){const d=String(x.start_local||'').slice(0,10);if(!S.ext.strava[d])continue;const sm=x.summary||{};S.ext.strava[d].push({id:String(x.id),name:String(x.name||'Activitat').slice(0,80),type:String(x.sport_type||''),min:num(sm.moving_time)/60,kcal:num(sm.total_calories)})}
+  needsAllow=false;const w=res.cache&&res.cache.storedAt?new Date(res.cache.storedAt):new Date();
+  S.st='Strava: '+arr.length+' activitats en 7 dies · '+hm(w);
+}
+function ingestGarmin(res,a,b){const pl=parsePl(res),arr=Array.isArray(pl)?pl:pl&&Array.isArray(pl.activities)?pl.activities:null;
+  if(!arr){S.st='Garmin encara no arriba. Connecta el rellotge a athletedata.health i activa-hi el pla; després toca Actualitza.';return}
+  for(let d=a;d<=b;d=addD(d,1))S.ext.garmin[d]=[];
+  for(const x of arr){const d=String(x.local_date||x.startTimeLocal||x.start_local||x.date||'').slice(0,10);if(!S.ext.garmin[d])continue;const sec=num(x.durationInSeconds??x.duration_s??x.movingDurationInSeconds??x.duration);S.ext.garmin[d].push({id:String(x.summaryId||x.activityId||x.id||uid()),name:String(x.activityName||x.name||x.activityType||x.sport||'Activitat').slice(0,80),type:String(x.activityType||x.sport||''),min:sec/60,kcal:num(x.activeKilocalories??x.calories??x.kilocalories)})}
+  needsAllow=false;S.st='Garmin: '+arr.length+' activitats en 7 dies · '+hm(new Date());
+}
+function extErr(e,name){const c=e&&e.code;
+  if(['needs_reauth','server_not_connected','not_in_manifest','blocked_by_policy','selection_required'].includes(c))S.ext={strava:{},garmin:{}};
+  needsAllow=c==='approval_required';
+  if(name==='athletedata'&&(c==='server_not_connected'||c==='tool_error')){S.st='Garmin no està connectat. Afegeix el connector athletedata a claude.ai i connecta-hi el rellotge.';return}
+  S.st=({needs_reauth:'Cal tornar a connectar '+name+' a claude.ai, Configuració, Connectors.',server_not_connected:name+' no està connectat a claude.ai. Afegeix-lo a Configuració, Connectors.',selection_required:'Tens més d\'un '+name+' connectat: tria\'n un a claude.ai.',not_in_manifest:'Aquesta app no té permís per llegir '+name+'.',blocked_by_policy:'La teva organització no permet llegir '+name+' aquí.',approval_required:name+' necessita el teu permís: toca Dona permís.'})[c]||'No s\'ha pogut actualitzar '+name+' ara mateix; es mostren les últimes dades.';
+}
+function extReq(){const src=prof().src,a=addD(S.sel,-6),b=S.sel;return src==='garmin'?['athletedata','garmin_get_activities',{start_date:a,end_date:b,limit:100},a,b,'garmin']:['Strava','list_activities',{range_start:a+'T00:00:00',range_end:b+'T23:59:59',first:100},a,b,'strava']}
+function watchExt(){
+  if(S.mode==='local'){if(prof().src==='strava')syncStravaLocal(false);return}
+  if(!mcp)return;const src=prof().src;if(src==='manual'){if(extUnsub){try{extUnsub()}catch(e){}extUnsub=null;extKey=''}return}
+  const[sv,tl,inp,a,b,kind]=extReq(),k=kind+a+b;if(k===extKey)return;extKey=k;
+  if(extUnsub)try{extUnsub()}catch(e){}
+  S.st='Llegint '+(kind==='garmin'?'Garmin':'Strava')+'…';
+  extUnsub=mcp.watchTool(sv,tl,inp,ev=>{if(ev.type==='data')(kind==='garmin'?ingestGarmin:ingestStrava)(ev.result,a,b);else extErr(ev.error,sv);render()},{cache:{staleTime:6e5,gcTime:6048e5}});
+}
+
+/* ---------- activities: web version ---------- */
+async function stToken(body){const r=await fetch('https://www.strava.com/oauth/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({client_id:KEYS.stId,client_secret:KEYS.stSec},body))});const j=await r.json().catch(()=>({}));if(!r.ok||!j.access_token)throw new Error(j.message||('HTTP '+r.status));KEYS.tok={a:j.access_token,r:j.refresh_token,e:j.expires_at};LS.set('dieta.keys',KEYS);return KEYS.tok.a}
+async function stAccess(){const t=KEYS.tok;if(!t)throw new Error('noauth');if(t.e*1000>Date.now()+60000)return t.a;return stToken({grant_type:'refresh_token',refresh_token:t.r})}
+async function stGet(path){const a=await stAccess();const r=await fetch('https://www.strava.com/api/v3'+path,{headers:{Authorization:'Bearer '+a}});if(r.status===401){KEYS.tok=null;LS.set('dieta.keys',KEYS);throw new Error('noauth')}if(r.status===429)throw new Error('rate');if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+function extFromCache(){for(const s of['strava','garmin']){const by={};for(const v of Object.values(ACTS[s]))(by[v.d]=by[v.d]||[]).push(v);S.ext[s]=by}}
+let stBusy=false;
+async function syncStravaLocal(force){
+  if(!KEYS.tok){S.st=KEYS.stId?'Strava no connectat: ves a Ajustos i toca Connecta Strava.':'Strava encara no està configurat: ves a Ajustos, Connexions.';render();return}
+  const a=addD(S.sel,-6),b=S.sel,k=a+b;
+  if(stBusy||(!force&&ACTS.synced[k]&&Date.now()-ACTS.synced[k]<15*60e3))return;
+  stBusy=true;S.st='Llegint Strava…';render();
+  try{
+    const list=await stGet('/athlete/activities?per_page=100&after='+Math.floor(dt(a).getTime()/1000)+'&before='+Math.floor(dt(addD(b,1)).getTime()/1000));
+    const ids=new Set();
+    for(const x of list){const id=String(x.id),old=ACTS.strava[id];ids.add(id);ACTS.strava[id]={id,d:String(x.start_date_local||'').slice(0,10),name:String(x.name||'Activitat').slice(0,80),type:String(x.sport_type||x.type||''),min:num(x.moving_time)/60,kcal:old?old.kcal:0,det:old?old.det:false}}
+    for(const[id,v]of Object.entries(ACTS.strava))if(v.d>=a&&v.d<=b&&!ids.has(id))delete ACTS.strava[id];
+    for(const id of ids){const v=ACTS.strava[id];if(v.det)continue;try{const det=await stGet('/activities/'+id);v.kcal=num(det.calories);v.det=true}catch(e){if(e.message==='rate'||e.message==='noauth')throw e}}
+    ACTS.synced[k]=Date.now();LS.set('dieta.acts',ACTS);extFromCache();
+    S.st='Strava: '+list.length+' activitats en 7 dies · '+hm(new Date());
+  }catch(e){S.st=e.message==='noauth'?'La connexió amb Strava ha caducat: torna a connectar-la a Ajustos.':e.message==='rate'?'Strava limita les peticions: torna-ho a provar d\'aquí a 15 minuts.':'No s\'ha pogut llegir Strava ('+e.message+').';LS.set('dieta.acts',ACTS);extFromCache()}
+  finally{stBusy=false;render()}
+}
+function parseCSV(t){const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}else if(ch==='"')q=true;else if(ch===','){row.push(f);f=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=ch}if(f||row.length){row.push(f);rows.push(row)}return rows}
+function importGarmin(text){
+  const R=parseCSV(text.replace(/^﻿/,''));if(R.length<2)throw new Error('buit');
+  const H=R[0].map(h=>h.trim().toLowerCase()),fi=re=>H.findIndex(h=>re.test(h));
+  const iD=fi(/^(date|fecha|data|datum)$/),iT=fi(/^(title|t[ií]tulo|t[ií]tol|titel|nom)$/),iA=fi(/(activity type|tipo de actividad|tipus d.activitat|aktivitätstyp)/),iC=fi(/^(calories|calorías|kalorien|calorie)/),iM=fi(/^(time|tiempo|temps|zeit|durada)$/);
+  if(iD<0||iC<0)throw new Error('cols');
+  let n=0;
+  for(const r of R.slice(1)){const d=String(r[iD]||'').trim().slice(0,10);if(!/^\d{4}-\d\d-\d\d$/.test(d))continue;
+    const cs=String(r[iC]||'').trim();const kc=/^\d+[.,]\d{1,2}$/.test(cs)?parseFloat(cs.replace(',','.')):num(cs.replace(/[^\d]/g,''));
+    let sec=0;for(const x of String(r[iM]||'').split(':'))sec=sec*60+(parseFloat(x)||0);
+    const id='g'+d+(r[iD]||'').slice(10)+'_'+sec;ACTS.garmin[id]={id,d,name:String(r[iT]||'Activitat').slice(0,80),type:String(iA>=0?r[iA]:''),min:sec/60,kcal:kc,det:true};n++}
+  LS.set('dieta.acts',ACTS);extFromCache();return n;
+}
+
+/* ---------- AI ---------- */
+const aiReady=()=>!!sample||!!KEYS.anth;
+function shrink(file,max,q){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const s=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*s));c.height=Math.max(1,Math.round(im.naturalHeight*s));c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);const url=c.toDataURL('image/jpeg',q);c.toBlob(b=>b?res({blob:b,url}):rej(new Error('img')),'image/jpeg',q)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
+const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
+async function askAI(prompt,blob,o){o=o||{};
+  if(sample){const so={modelTier:blob?'default':(o.quick?'quick':'default')};if(blob)so.images=[blob];if(o.onText)so.onText=o.onText;if(o.signal)so.signal=o.signal;if(o.json)return sample.json(prompt,so);return(await sample(prompt,so)).text}
+  if(KEYS.anth){const content=[];if(blob)content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await b64(blob)}});content.push({type:'text',text:prompt});
+    let r;try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:o.signal,headers:{'content-type':'application/json','x-api-key':KEYS.anth,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:KEYS.model||'claude-sonnet-5-5',max_tokens:1500,messages:[{role:'user',content}]})})}catch(e){throw{code:e&&e.name==='AbortError'?'cancelled':'net'}}
+    const j=await r.json().catch(()=>({}));if(!r.ok)throw{code:r.status===401?'badkey':'api',message:j.error&&j.error.message||('HTTP '+r.status)};
+    const t=(j.content||[]).filter(x=>x.type==='text').map(x=>x.text).join('');if(o.onText&&t)o.onText({text:t});
+    if(!o.json)return t;const m=t.match(/[\[{][\s\S]*[\]}]/);if(!m)throw{code:'invalid_json'};try{return JSON.parse(m[0])}catch(e){throw{code:'invalid_json'}}}
+  throw{code:'no_ai'};
+}
+function aiErr(e){const c=e&&e.code;
+  if(['not_granted','sampling_disabled','not_declared','capability_disabled'].includes(c))return'Claude no té permís en aquesta app. Fes servir l\'entrada manual.';
+  return({no_ai:'Per analitzar fotos des d\'aquesta web, afegeix la teva clau d\'API d\'Anthropic a Ajustos, Connexions.',badkey:'La clau d\'API no és vàlida. Revisa-la a Ajustos.',api:'L\'API ha respost amb un error: '+(e&&e.message||''),net:'Sense connexió. Torna-ho a provar.',rate_limited:'Massa peticions seguides: espera una mica.',session_expired:'Torna a iniciar sessió a claude.ai.',image_rejected:'No puc llegir aquesta imatge: prova una altra foto.',images_unavailable:'Aquí no es poden enviar fotos: descriu el plat amb text.',invalid_json:'No he entès la resposta. Torna-ho a provar.',refused:'No puc analitzar això. Prova una altra foto o descripció.',cancelled:''})[c]??'No s\'ha pogut analitzar ara mateix. Torna-ho a provar.';
+}
+const PROMPT=(txt,img)=>'Ets dietista-nutricionista esportiu. '+(img?'Analitza la foto d\'aquest àpat: identifica cada aliment i estima\'n els grams a partir de la mida del plat, els coberts i altres referències visibles. Compte amb l\'oli, les salses i les begudes, que solen passar desapercebuts. ':'Analitza aquest àpat descrit per un esportista adult. Si no hi ha quantitats, suposa racions normals a Catalunya. ')+(txt?'Què diu l\'usuari: «'+txt+'». ':'')+'Calcula les calories i els macronutrients de cada aliment. Respon només amb JSON així: {"items":[{"nom":"Arròs blanc","grams":180,"kcal":234,"p":4,"c":51,"g":1}],"confianca":"alta","nota":"frase curta sobre què pot variar"}. p, c i g són grams de proteïna, carbohidrats i greix; confianca és alta, mitjana o baixa; noms curts en català. Si no és menjar, retorna items buit i explica-ho a nota.';
+
+function openSheet(h){$('sheetB').innerHTML=h;$('sheet').hidden=false;$('scrim').hidden=false}
+function closeSheet(){$('sheet').hidden=true;$('scrim').hidden=true;if(PEND&&PEND.ctl)PEND.ctl.abort();if(PEND&&PEND.pv)URL.revokeObjectURL(PEND.pv);PEND=null}
+$('scrim').onclick=closeSheet;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)closeSheet()});
+async function analyze(file,txt){
+  if(!aiReady()){openSheet('<h3>Falta activar l\'anàlisi</h3><p class="msg">'+esc(aiErr({code:'no_ai'}))+'</p><div class="row"><a class="btn" href="#ajustos" id="goA">Ves a Ajustos</a><button class="ghost" id="shX">Tanca</button></div>');$('shX').onclick=closeSheet;$('goA').onclick=closeSheet;return}
+  PEND={ctl:new AbortController(),meal:mealNow(),items:null,th:'',pv:file?URL.createObjectURL(file):''};const P=PEND;
+  openSheet((P.pv?'<img class="pv" alt="Foto del plat" src="'+P.pv+'">':'')+'<p class="msg"><span class="spin"></span>'+(file?'Analitzant el plat…':'Calculant…')+'</p><button class="ghost wide" id="shX">Cancel·la</button>');
+  $('shX').onclick=closeSheet;
+  try{
+    let blob=null;if(file){const big=await shrink(file,1280,.85);blob=big.blob;P.th=(await shrink(file,96,.6)).url}
+    const r=await askAI(PROMPT(txt,!!file),blob,{json:true,signal:P.ctl.signal});
+    if(PEND!==P)return;
+    P.items=(r&&Array.isArray(r.items)?r.items:[]).map(x=>({name:String(x.nom||x.name||'Aliment').slice(0,100),gr:num(x.grams),kcal:num(x.kcal),p:num(x.p),c:num(x.c),g:num(x.g),on:true,m:1})).filter(x=>x.kcal>0);
+    P.conf=String(r&&r.confianca||'');P.nota=String(r&&r.nota||'').slice(0,240);
+    sheetResult();
+  }catch(e){if(PEND!==P)return;const m=aiErr(e);if(!m){closeSheet();return}openSheet((P.pv?'<img class="pv" alt="" src="'+P.pv+'">':'')+'<p class="msg err">'+esc(m)+'</p><button class="ghost wide" id="shX">Tanca</button>');$('shX').onclick=closeSheet}
+}
+const MULT=[[.5,'½'],[.75,'¾'],[1,'1'],[1.25,'1¼'],[1.5,'1½'],[2,'2']];
+function sheetResult(){
+  const P=PEND;if(!P)return;
+  if(!P.items.length){openSheet((P.pv?'<img class="pv" alt="" src="'+P.pv+'">':'')+'<h3>No hi veig menjar</h3><p class="msg">'+esc(P.nota||'Prova una altra foto o descriu-ho amb text.')+'</p><button class="ghost wide" id="shX">Tanca</button>');$('shX').onclick=closeSheet;return}
+  const tot=P.items.filter(x=>x.on).reduce((s,x)=>s+x.kcal*x.m,0);
+  openSheet((P.pv?'<img class="pv" alt="Foto del plat" src="'+P.pv+'">':'')+
+  '<h3>Això és el que hi veig</h3><p class="note" style="margin-top:0">Ajusta la ració si cal i treu el que no hagis menjat.'+(P.conf?' Confiança: '+esc(P.conf)+'.':'')+'</p>'+
+  P.items.map((x,i)=>'<div class="it"><input type="checkbox" data-on="'+i+'"'+(x.on?' checked':'')+' aria-label="Inclou '+esc(x.name)+'"><div>'+esc(x.name)+'<small>'+(x.gr?nf(x.gr*x.m)+' g · ':'')+'P '+nf(x.p*x.m)+' · C '+nf(x.c*x.m)+' · G '+nf(x.g*x.m)+' g</small></div><div style="display:flex;gap:8px;align-items:center"><select data-m="'+i+'" aria-label="Ració">'+MULT.map(m=>'<option value="'+m[0]+'"'+(m[0]===x.m?' selected':'')+'>×'+m[1]+'</option>').join('')+'</select><span class="k">'+nf(x.kcal*x.m)+'</span></div></div>').join('')+
+  (P.nota?'<p class="note">'+esc(P.nota)+'</p>':'')+
+  '<div class="tot"><span>Total</span><b>'+nf(tot)+' kcal</b></div>'+
+  '<label for="shMeal">Àpat</label><select id="shMeal">'+MEALS.map(m=>'<option value="'+m[0]+'"'+(m[0]===P.meal?' selected':'')+'>'+m[1]+'</option>').join('')+'</select>'+
+  '<div class="row" style="margin-top:14px"><button class="ghost" id="shX">Descarta</button><button class="red" id="shOk" style="flex:1">Afegeix al diari</button></div>');
+  $('shX').onclick=closeSheet;
+  $('shMeal').onchange=e=>{P.meal=e.target.value};
+  for(const el of $('sheetB').querySelectorAll('[data-on]'))el.onchange=e=>{P.items[+e.target.dataset.on].on=e.target.checked;sheetResult()};
+  for(const el of $('sheetB').querySelectorAll('[data-m]'))el.onchange=e=>{P.items[+e.target.dataset.m].m=+e.target.value;sheetResult()};
+  $('shOk').onclick=()=>{const sel=P.items.filter(x=>x.on);if(!sel.length){closeSheet();return}
+    const add=sel.map((x,i)=>({id:uid(),name:x.name+(x.m!==1?' ×'+String(x.m).replace('.',','):''),kcal:Math.round(x.kcal*x.m),p:Math.round(x.p*x.m),c:Math.round(x.c*x.m),g:Math.round(x.g*x.m),meal:P.meal,th:i===0&&THRE.test(P.th)?P.th:''}));
+    const d=S.sel;day(d).food.push(...add);saveDay(d);const n=add.reduce((s,x)=>s+x.kcal,0);closeSheet();render();
+    toast('Afegit: '+nf(n)+' kcal',()=>{const D=day(d);D.food=D.food.filter(f=>!add.includes(f));saveDay(d)});
+    if(location.hash!=='#menjar')location.hash='menjar';
+  };
+}
+
+/* ---------- events ---------- */
+$('asp').innerHTML=SPORTS.map(s=>'<option value="'+s[0]+'">'+s[1]+'</option>').join('');
+$('wd').value=TODAY;
+const go=n=>{S.sel=n;$('wd').value=n;$('sug').hidden=true;watchExt();render()};
+$('prev').onclick=()=>go(addD(S.sel,-1));
+$('next').onclick=()=>go(addD(S.sel,1));
+$('dlab').onclick=()=>go(TODAY);
+const pick=id=>{const el=$(id);el.value='';el.click()};
+$('fab').onclick=()=>pick('cam');$('camB').onclick=()=>pick('cam');$('galB').onclick=()=>pick('gal');
+for(const id of['cam','gal'])$(id).onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)analyze(f,'')};
+const txtGo=()=>{const t=$('ftxt').value.trim();if(!t){$('ftxt').focus();return}$('ftxt').value='';analyze(null,t)};
+$('fest').onclick=txtGo;$('ftxt').onkeydown=e=>{if(e.key==='Enter')txtGo()};
+$('madd').onclick=()=>{const k=num($('mk').value);if(!k){$('mk').focus();return}day(S.sel).food.push({id:uid(),name:($('mn').value.trim()||'Aliment').slice(0,120),kcal:k,p:num($('mp').value),c:num($('mc').value),g:num($('mg').value),meal:mealNow(),th:''});saveDay(S.sel);for(const i of['mn','mk','mp','mc','mg'])$(i).value='';render();toast('Afegit')};
+$('aadd').onclick=()=>{const m=num($('amin').value);if(!m){$('amin').focus();return}day(S.sel).manual.push({id:uid(),sp:$('asp').value,min:Math.min(m,600),i:+$('aint').value});saveDay(S.sel);$('amin').value='';render();toast('Entrenament afegit')};
+$('srcSeg').onclick=e=>{const b=e.target.closest('[data-src]');if(!b)return;S.profile=cleanProf(Object.assign({},prof(),{src:b.dataset.src}));saveProf();extKey='';needsAllow=false;S.st='';watchExt();render()};
+$('stsync').onclick=async()=>{const src=prof().src;if(S.mode==='local'){if(src==='strava')syncStravaLocal(true);return}if(!mcp||src==='manual')return;
+  const[sv,tl,inp,a,b,kind]=extReq(),bt=$('stsync');bt.disabled=true;S.st='Llegint…';render();
+  try{const r=await mcp.callTool(sv,tl,inp,{cache:{staleTime:6e5,gcTime:6048e5,refresh:true}});(kind==='garmin'?ingestGarmin:ingestStrava)(r,a,b)}catch(e){extErr(e,sv)}finally{bt.disabled=false;render()}};
+$('gimp').onclick=()=>pick('gfile');
+$('gfile').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{const n=importGarmin(await f.text());S.st='Garmin: '+n+' activitats importades del CSV.';toast(n+' activitats importades')}catch(er){S.st=er.message==='cols'?'Aquest CSV no té les columnes de data i calories de Garmin Connect.':'No s\'ha pogut llegir el CSV.'}render()};
+$('tundo').onclick=()=>{if(undoFn)undoFn();undoFn=null;$('toast').hidden=true;render()};
+document.addEventListener('click',e=>{
+  const fq=e.target.closest('[data-fq]');if(fq){const f=FQ[+fq.dataset.fq];if(!f)return;const it={id:uid(),name:f.name,kcal:f.kcal,p:f.p,c:f.c,g:f.g,meal:mealNow(),th:''},d=S.sel;day(d).food.push(it);saveDay(d);render();toast('Afegit: '+f.name,()=>{const D=day(d);D.food=D.food.filter(x=>x!==it);saveDay(d)});return}
+  const b=e.target.closest('[data-del]');if(!b)return;const k=b.dataset.del,d=S.sel;
+  if(k==='food'){const D=day(d),i=+b.dataset.i,it=D.food.splice(i,1)[0];if(!it)return;saveDay(d);toast('Eliminat: '+it.name,()=>{day(d).food.splice(i,0,it);saveDay(d)})}
+  if(k==='act'){const D=day(d),i=D.manual.findIndex(a=>a.id===b.dataset.id);if(i<0)return;const it=D.manual.splice(i,1)[0];saveDay(d);toast('Entrenament eliminat',()=>{day(d).manual.splice(i,0,it);saveDay(d)})}
+  if(k==='w'){const i=S.weighins.findIndex(x=>x.d===b.dataset.d);if(i<0)return;const it=S.weighins.splice(i,1)[0];saveW();toast('Pesatge eliminat',()=>{S.weighins=cleanW(S.weighins.concat([it]));saveW()})}
+  render();
+});
+$('wadd').onclick=()=>{const d=$('wd').value,kg=num($('wkg').value),bf=num($('wbf').value);if(!/^\d{4}-\d\d-\d\d$/.test(d)||(!kg&&!bf)){$('wkg').focus();return}S.weighins=cleanW(S.weighins.filter(x=>x.d!==d).concat([{d,kg:Math.min(kg,250),bf:Math.min(bf,60)}]));saveW();$('wkg').value='';$('wbf').value='';render();toast('Pesatge desat')};
+$('psave').onclick=()=>{const o={confirmed:true,src:prof().src};for(const k of PF)o[k]=k==='sex'?$('p_sex').value:($('p_'+k).value===''&&k==='bf'?0:Number($('p_'+k).value));S.profile=cleanProf(o);saveProf();fillProf(true);$('pmsg').textContent='Perfil desat.';render();setTimeout(()=>{$('pmsg').textContent=''},3000)};
+let sugCtl=null;
+$('fsug').onclick=async()=>{
+  const c=calc(S.sel),el=$('sug'),bt=$('fsug');el.hidden=false;
+  if(!aiReady()){el.textContent=aiErr({code:'no_ai'});return}
+  const r={k:c.target-c.eat.k,p:c.prot-c.eat.p,c:c.carb-c.eat.c,g:c.fat-c.eat.g};
+  const pr='Ets dietista-nutricionista esportiu. Proposa 3 opcions concretes i senzilles de cuina mediterrània, amb ingredients de supermercat, per al proper àpat d\''+(c.p.sex==='h'?'un home':'una dona')+' de '+nf(c.w)+' kg que vol baixar el percentatge de greix sense perdre múscul ni rendiment. '+(S.sel===TODAY?'Ara són les '+new Date().getHours()+' h. ':'')+'Entrenaments del dia: '+(c.acts.map(a=>a.label+' '+nf(a.min)+' min').join('; ')||'cap')+'. Ja ha menjat: '+(c.food.map(f=>f.name).join(', ')||'res')+'. Li queden: '+nf(r.k)+' kcal, '+nf(r.p)+' g de proteïna, '+nf(r.c)+' g de carbohidrats i '+nf(r.g)+' g de greix (si algun és negatiu, ja l\'ha superat). Respon en català, en text pla sense markdown: una línia per opció amb quantitats i kcal aproximades, i una última línia amb un consell breu de timing respecte l\'entrenament. Si li queden menys de 150 kcal, proposa només alguna cosa molt lleugera o res.';
+  if(sugCtl)sugCtl.abort();sugCtl=new AbortController();
+  el.textContent='Pensant…';bt.disabled=true;
+  try{await askAI(pr,null,{quick:true,signal:sugCtl.signal,onText:({text})=>{el.textContent=text}})}
+  catch(e){const m=aiErr(e);el.textContent=e&&e.text?e.text:m;if(!m&&!(e&&e.text))el.hidden=true}
+  finally{bt.disabled=false}
+};
+const dump=()=>JSON.stringify({app:'dieta-esportista',v:1,profile:S.profile,weighins:S.weighins,days:S.days});
+$('exp').onclick=async()=>{try{await navigator.clipboard.writeText(dump());$('dmsg').textContent='Dades copiades. Enganxa-les a Importa a l\'altra versió.'}catch(e){$('impT').value=dump();$('impT').select();$('dmsg').textContent='Copia el text del quadre de sota.'}};
+$('dl').onclick=()=>{$('dl').href=URL.createObjectURL(new Blob([dump()],{type:'application/json'}))};
+$('imp').onclick=()=>{let o;try{o=JSON.parse($('impT').value)}catch(e){$('dmsg').textContent='Aquest text no és una còpia vàlida.';return}if(!o||o.app!=='dieta-esportista'){$('dmsg').textContent='Aquest text no és una còpia d\'aquesta app.';return}
+  let n=0;for(const[d,v]of Object.entries(o.days||{})){if(!/^\d{4}-\d\d-\d\d$/.test(d))continue;const D=day(d),c=cleanDay(v),ids=new Set(D.food.map(f=>f.id)),mids=new Set(D.manual.map(a=>a.id));const f2=c.food.filter(f=>!ids.has(f.id)),m2=c.manual.filter(a=>!mids.has(a.id));if(f2.length||m2.length){D.food.push(...f2);D.manual.push(...m2);n++;if(db)saveDay(d)}}
+  const ws=cleanW(o.weighins),have=new Set(S.weighins.map(x=>x.d));S.weighins=cleanW(S.weighins.concat(ws.filter(x=>!have.has(x.d))));
+  if(o.profile&&!prof().confirmed)S.profile=cleanProf(o.profile);
+  if(db){saveW();if(S.profile)saveProf()}else persist();
+  $('impT').value='';$('dmsg').textContent='Importats '+n+' dies i '+ws.length+' pesatges.';render()};
+
+const roT=new ResizeObserver(()=>drawTrack());roT.observe($('trs'));
+const roW=new ResizeObserver(()=>drawW());roW.observe($('wcs'));
+
+/* ---------- boot ---------- */
+function bootLocal(){
+  S.mode='local';
+  const L=LS.get('dieta.v1',null);
+  if(L){S.profile=L.profile?cleanProf(L.profile):null;S.weighins=cleanW(L.weighins);const o={};for(const[d,v]of Object.entries(L.days||{}))if(/^\d{4}-\d\d-\d\d$/.test(d))o[d]=cleanDay(v);S.days=o}
+  extFromCache();
+  const qs=new URLSearchParams(location.search);
+  if(qs.get('state')==='strava'){history.replaceState(null,'',location.pathname+(location.hash||'#entrenos'));
+    if(qs.get('code')){S.st='Connectant Strava…';stToken({code:qs.get('code'),grant_type:'authorization_code'}).then(()=>{S.st='Strava connectat.';syncStravaLocal(true)}).catch(e=>{S.st='No s\'ha pogut connectar Strava: '+e.message;render()})}
+    else S.st='Has cancel·lat la connexió amb Strava.'}
+  else watchExt();
+  if('serviceWorker'in navigator&&location.protocol==='https:'&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  fillProf(true);render();
+}
+function bootDb(d){
+  S.mode='db';db=d;
+  const tm=setTimeout(()=>{S.note='Encara no puc carregar les teves dades; potser no estan al dia.';render()},10000);
+  const ok=sn=>{if(sn&&sn.metadata&&!sn.metadata.fromCache){clearTimeout(tm);if(S.note.startsWith('Encara'))S.note=''}};
+  const bad=()=>{clearTimeout(tm);S.note='No s\'han pogut carregar les dades desades.';render()};
+  let first=true;
+  d.doc('config/profile').onSnapshot(sn=>{ok(sn);const was=prof().src;S.profile=sn.exists?cleanProf(sn.data()):null;fillProf();if(first||prof().src!==was){first=false;watchExt()}render()},bad);
+  d.doc('config/weighins').onSnapshot(sn=>{ok(sn);S.weighins=sn.exists?cleanW((sn.data()||{}).list):[];render()},bad);
+  d.collection('days').onSnapshot(sn=>{ok(sn);const o={};for(const x of sn.docs)o[x.id]=cleanDay(x.data());S.days=o;render()},bad);
+  fillProf(true);render();
+}
+show();
+const hasClaude=!!(window.claude&&window.claude.use);
+if(!hasClaude)bootLocal();
+else{
+  const use=n=>Promise.resolve(window.claude.use(n)).catch(()=>null);
+  use('sample').then(s=>{sample=s;render()});
+  use('mcp').then(m=>{mcp=m;if(!m&&S.mode==='db')S.st='Els connectors no estan disponibles aquí: afegeix els entrenaments a mà.';watchExt();render()});
+  use('db').then(d=>{if(d)bootDb(d);else bootLocal()});
+  S.st='Connectant…';render();
+}
+}
+</script>
+</body>
+</html>
