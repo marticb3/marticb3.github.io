@@ -174,6 +174,29 @@ label.fab{display:grid;place-items:center;cursor:pointer}
 .ib2{min-width:44px;padding:0;background:transparent;color:var(--ink);border:0;font-size:24px}
 .ib2:hover{background:var(--soft)}
 [hidden]{display:none!important}
+.daybar{padding:12px 16px}
+.daybar .mh{font-size:15px}
+.daybar b{font-variant-numeric:tabular-nums}
+.ml{--mc:var(--ink);border:2px dashed var(--line);border-radius:20px;padding:14px;margin-bottom:12px;background:transparent;transition:background .3s,border-color .3s}
+.ml.full{border:2px solid var(--mc);background:color-mix(in srgb,var(--mc) 9%,var(--card))}
+.ml.sel{outline:3px solid color-mix(in srgb,var(--mc) 45%,transparent);outline-offset:2px}
+.mlh{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center}
+.ring{position:relative;width:56px;height:56px}
+.ring>svg{position:absolute;inset:0}
+.ring .ic{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut)}
+.ml.full .ring .ic{color:var(--mc)}
+.mlh h3{margin:0;font-size:19px}
+.mlh .st{font-size:14px;color:var(--mut)}
+.mlh .kc{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mlh .kc b{display:block;font:700 22px/1.1 "Barlow Condensed",sans-serif}
+.mlh .kc small{color:var(--mut);font-size:13px}
+.ml .list{margin-top:10px}
+.ml .list li{border-top-color:color-mix(in srgb,var(--mc) 25%,var(--line))}
+.mladd{margin-top:10px;min-height:40px;font-size:15px;background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.mladd:hover{background:var(--soft)}
+.ml.full .mladd{border-color:color-mix(in srgb,var(--mc) 40%,var(--line))}
+.ml.empty .mladd{border-style:dashed}
+@media(prefers-reduced-motion:reduce){.ml{transition:none}}
 .lock{position:fixed;inset:0;z-index:30;background:var(--red);display:grid;place-items:center;padding:max(20px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));overflow:auto}
 .lk{width:100%;max-width:400px;background:var(--card);border-radius:24px;padding:28px 22px;box-shadow:0 20px 50px rgba(0,0,0,.25);text-align:center}
 .lk img{border-radius:20px;display:block;margin:0 auto 8px}
@@ -236,17 +259,20 @@ body.locked .tabs,body.locked main,body.locked .top{visibility:hidden}
 
 <section data-v="menjar">
   <h1>Menjar</h1>
-  <div class="cta">
-    <label class="btn red big" id="camB" for="cam" role="button" tabindex="0"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Fes una foto</label>
-    <label class="btn ghost big" id="galB" for="gal" role="button" tabindex="0">Galeria</label>
-  </div>
-  <div class="card">
+  <div class="daybar card"><div class="mh"><span id="dbLbl">Avui</span><b id="dbK"></b></div><div class="bar"><i id="dbBar" style="background:var(--ink)"></i></div></div>
+  <div id="meals"></div>
+  <div class="card" id="addBox">
+    <div class="mh" style="align-items:center;margin-bottom:10px"><h3 style="margin:0" id="addTitle">Afegeix menjar</h3><button class="ghost" id="addAuto" hidden style="min-height:34px;padding:0 12px;font-size:14px">Tria per l'hora</button></div>
+    <div class="chips" id="addFor" role="group" aria-label="A quin àpat ho afegeixo" style="margin-bottom:12px"></div>
+    <div class="cta">
+      <label class="btn red big" id="camB" for="cam" role="button" tabindex="0"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Fes una foto</label>
+      <label class="btn ghost big" id="galB" for="gal" role="button" tabindex="0">Galeria</label>
+    </div>
     <label for="ftxt">O escriu què has menjat</label>
     <div class="inrow"><input id="ftxt" name="menjar-text" type="text" autocomplete="off" autocorrect="on" data-lpignore="true" data-1p-ignore placeholder="2 ous, pa amb tomàquet i cafè amb llet" enterkeyhint="go"><button id="fest">Calcula</button></div>
     <p class="note" id="aiNote"></p>
+    <div id="freqW" hidden style="margin-top:12px"><label>Repetir</label><div class="chips" id="freq" style="margin:0"></div></div>
   </div>
-  <div id="freqW" hidden><h3>Repetir</h3><div class="chips" id="freq"></div></div>
-  <div id="meals"></div>
   <details class="card">
     <summary>Afegir a mà amb l'etiqueta</summary>
     <div class="grid2" style="margin-top:10px">
@@ -350,6 +376,18 @@ body.locked .tabs,body.locked main,body.locked .top{visibility:hidden}
       <div><label for="m_txt">Text i suggeriments</label><select id="m_txt"></select></div>
     </div>
   </div>
+  <div class="card" id="pushCard" hidden>
+    <h3>Avisos d'àpats</h3>
+    <p class="note" style="margin-top:0">T'arriba una notificació al mòbil si a aquesta hora encara no has apuntat l'àpat.</p>
+    <div class="grid2" style="margin-top:10px">
+      <div><label for="pt_esm">Esmorzar</label><input id="pt_esm" type="time" value="10:30"></div>
+      <div><label for="pt_din">Dinar</label><input id="pt_din" type="time" value="15:30"></div>
+      <div><label for="pt_ber">Berenar</label><input id="pt_ber" type="time" value="18:30"></div>
+      <div><label for="pt_sop">Sopar</label><input id="pt_sop" type="time" value="22:00"></div>
+    </div>
+    <p class="msg" id="pushMsg"></p>
+    <div class="row"><button id="pushOn" style="flex:1">Activa els avisos en aquest mòbil</button><button class="ghost" id="pushTest" hidden>Prova</button><button class="ghost" id="pushOff" hidden>Desactiva</button></div>
+  </div>
   <div class="card" id="conn"></div>
   <div class="card">
     <h3>Les teves dades</h3>
@@ -420,7 +458,7 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}
 let KEYS={};
 let ACTS={strava:{},garmin:{},synced:{}};
 
-const S={profile:null,weighins:[],days:{},plan:{prefs:{meals:4,train:'tarda',cook:'normal',no:'',yes:'',esm:'',days:null},plan:null,at:0,old:false},ext:{strava:{},garmin:{}},sel:TODAY,st:'',note:'',mode:'boot'};
+const S={push:{enabled:false,tokens:{},times:{esm:'10:30',din:'15:30',ber:'18:30',sop:'22:00'}},profile:null,weighins:[],days:{},plan:{prefs:{meals:4,train:'tarda',cook:'normal',no:'',yes:'',esm:'',days:null},plan:null,at:0,old:false},ext:{strava:{},garmin:{}},sel:TODAY,st:'',note:'',mode:'boot'};
 let db=null,mcp=null,sample=null,undoFn=null,toastT=0,extUnsub=null,extKey='',needsAllow=false,PEND=null,FQ=[];
 
 const AIM=[['claude-haiku-5-5','Haiku 5.5 · el més econòmic'],['claude-sonnet-5-5','Sonnet 5.5 · equilibrat'],['claude-opus-5-5','Opus 5.5 · el més capaç']];
@@ -445,6 +483,8 @@ function cleanPlanDoc(o){o=o||{};const pl=o.plan;let plan=null;
 const prof=()=>S.profile||cleanProf(DEF);
 const day=d=>S.days[d]||(S.days[d]={food:[],manual:[]});
 function bodyAt(d){const p=prof();let w=p.weight,bf=p.bf;for(const x of S.weighins){if(x.d<=d){if(x.kg)w=x.kg;if(x.bf)bf=x.bf}}return{w,bf}}
+let ADDM=null;
+const mealForAdd=()=>ADDM||mealNow();
 const mealNow=()=>{const h=new Date().getHours()+new Date().getMinutes()/60;return h<5?'snk':h<11.5?'esm':h<16.5?'din':h<19.5?'ber':'sop'};
 
 function actsOf(d,w){
@@ -505,10 +545,30 @@ function drawTrack(){
   s.innerHTML=o;
 }
 function freq(){const m={};const ds=Object.keys(S.days).sort();for(const d of ds)for(const f of S.days[d].food){const k=f.name.replace(/ ×[\d,.]+$/,'');const o=m[k]||(m[k]={name:k,n:0});o.n++;Object.assign(o,{kcal:f.kcal,p:f.p,c:f.c,g:f.g})}return Object.values(m).sort((a,b)=>b.n-a.n).slice(0,8)}
+const MICON={esm:'<path d="M4 9h12v4a6 6 0 0 1-6 6h0a6 6 0 0 1-6-6zM16 10h1.5a2.5 2.5 0 0 1 0 5H15M8 3.5v3M12 3.5v3"/>',din:'<circle cx="13" cy="12" r="6"/><path d="M3 4v5a1.5 1.5 0 0 0 3 0V4M4.5 9v11"/>',ber:'<path d="M12 7.5c-2.8-1.8-7 0-7 4.2C5 16.5 8 20 10 20c.9 0 1.3-.5 2-.5s1.1.5 2 .5c2 0 5-3.5 5-8.3 0-4.2-4.2-6-7-4.2zM12 7.5c0-2 1-3.5 3-4"/>',sop:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',snk:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'};
+const MCOL={esm:'var(--amb)',din:'var(--red)',ber:'var(--grass)',sop:'var(--blu)',snk:'var(--ink)'};
+function mealSlots(){const n=[3,4,5].includes(+(S.plan.prefs||{}).meals)?+S.plan.prefs.meals:4;return n===3?['esm','din','sop']:n===5?['esm','din','ber','sop','snk']:['esm','din','ber','sop']}
 function renderFood(){
-  const c=C,by={};
+  const c=C,by={},slots=mealSlots(),sp=SPLIT[slots.length]||SPLIT[4];
   c.food.forEach((f,i)=>{(by[f.meal]=by[f.meal]||[]).push([i,f])});
-  $('meals').innerHTML=c.food.length?MEALS.filter(m=>by[m[0]]).map(m=>{const L=by[m[0]],t=L.reduce((s,x)=>s+x[1].kcal,0);return'<div class="card"><div class="mh"><h3>'+m[1]+'</h3><b>'+nf(t)+' kcal</b></div><ul class="list">'+L.map(([i,f])=>'<li>'+(f.th?'<img class="th" alt="" src="'+esc(f.th)+'">':'<span class="th0"></span>')+'<span>'+esc(f.name)+'<small>P '+nf(f.p)+' · C '+nf(f.c)+' · G '+nf(f.g)+' g</small></span><span class="k">'+nf(f.kcal)+'</span><button class="x" data-del="food" data-i="'+i+'" aria-label="Elimina">×</button></li>').join('')+'</ul></div>'}).join(''):'<div class="card empty">Encara no has apuntat res aquest dia. Fes una foto del plat i se\'n calculen les calories.</div>';
+  const show=slots.slice();for(const m of MID)if(by[m]&&!show.includes(m))show.push(m);
+  show.sort((a,b)=>MID.indexOf(a)-MID.indexOf(b));
+  $('dbLbl').textContent=(S.sel===TODAY?'Avui':cap1(fmt(S.sel,{weekday:'long'})))+' · '+slots.filter(m=>by[m]).length+' de '+slots.length+' àpats';
+  $('dbK').textContent=nf(c.eat.k)+' / '+nf(c.target)+' kcal';$('dbBar').style.width=Math.min(100,c.target?c.eat.k/c.target*100:0).toFixed(1)+'%';
+  const times=S.push&&S.push.times||{};
+  $('meals').innerHTML=show.map(m=>{
+    const L=by[m]||[],kc=L.reduce((s,x)=>s+x[1].kcal,0),pr=L.reduce((s,x)=>s+x[1].p,0),tg=c.target*(sp[m]||.1),pc=tg?Math.min(1,kc/tg):0,full=L.length>0,R=24,C2=2*Math.PI*R;
+    const st=full?L.length+(L.length===1?' aliment':' aliments')+' · '+nf(pr)+' g proteïna':'Encara buit'+(times[m]&&S.sel===TODAY&&S.store==='fb'?' · avís a les '+times[m]:'');
+    return'<div class="ml '+(full?'full':'empty')+(ADDM===m?' sel':'')+'" style="--mc:'+MCOL[m]+'">'+
+      '<div class="mlh"><div class="ring"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="'+R+'" fill="none" stroke="var(--line)" stroke-width="4"/>'+(pc>0?'<circle cx="28" cy="28" r="'+R+'" fill="none" stroke="'+MCOL[m]+'" stroke-width="4" stroke-linecap="round" stroke-dasharray="'+(C2*pc).toFixed(1)+' '+C2.toFixed(1)+'" transform="rotate(-90 28 28)"/>':'')+'</svg><span class="ic"><svg class="i" viewBox="0 0 24 24">'+MICON[m]+'</svg></span></div>'+
+      '<div><h3>'+mealName(m)+'</h3><div class="st">'+esc(st)+'</div></div>'+
+      '<div class="kc"><b>'+(full?nf(kc):'–')+'</b><small>de ~'+nf(tg)+' kcal</small></div></div>'+
+      (full?'<ul class="list">'+L.map(([i,f])=>'<li>'+(f.th?'<img class="th" alt="" src="'+esc(f.th)+'">':'<span class="th0"></span>')+'<span>'+esc(f.name)+'<small>P '+nf(f.p)+' · C '+nf(f.c)+' · G '+nf(f.g)+' g</small></span><span class="k">'+nf(f.kcal)+'</span><button class="x" data-del="food" data-i="'+i+'" aria-label="Elimina">×</button></li>').join('')+'</ul>':'')+
+      '<button class="wide mladd" data-addm="'+m+'">+ '+(full?'Afegeix més ':'Afegeix ')+({esm:'a l\'esmorzar',din:'al dinar',ber:'al berenar',sop:'al sopar',snk:'al snack'})[m]+'</button></div>'}).join('');
+  const am=mealForAdd();
+  $('addTitle').textContent='Afegeix '+({esm:'a l\'esmorzar',din:'al dinar',ber:'al berenar',sop:'al sopar',snk:'al snack'})[am];
+  $('addAuto').hidden=!ADDM;
+  $('addFor').innerHTML=show.concat(show.includes('snk')?[]:['snk']).map(m=>'<button class="chip" data-addfor="'+m+'" aria-pressed="'+(m===am)+'">'+mealName(m)+'</button>').join('');
   FQ=freq();$('freqW').hidden=!FQ.length;
   $('freq').innerHTML=FQ.map((f,i)=>'<button class="chip" data-fq="'+i+'">'+esc(f.name)+' · '+nf(f.kcal)+'</button>').join('');
   $('aiNote').textContent=aiReady()?'':(S.mode==='local'?'Per calcular calories a partir de fotos o text des d\'aquesta web, afegeix una clau d\'API d\'Anthropic a Ajustos. Des de claude.ai funciona sense clau.':'');
@@ -839,7 +899,7 @@ $('scrim').onclick=closeSheet;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)closeSheet()});
 async function analyze(file,txt){
   if(!aiReady()){openSheet('<h3>Falta activar l\'anàlisi</h3><p class="msg">'+esc(aiErr({code:'no_ai'}))+'</p><div class="row"><a class="btn" href="#ajustos" id="goA">Ves a Ajustos</a><button class="ghost" id="shX">Tanca</button></div>');$('shX').onclick=closeSheet;$('goA').onclick=closeSheet;return}
-  PEND={ctl:new AbortController(),meal:mealNow(),items:null,th:'',pv:file?URL.createObjectURL(file):''};const P=PEND;
+  PEND={ctl:new AbortController(),meal:mealForAdd(),items:null,th:'',pv:file?URL.createObjectURL(file):''};const P=PEND;
   openSheet((P.pv?'<img class="pv" alt="Foto del plat" src="'+P.pv+'">':'')+'<p class="msg"><span class="spin"></span>'+(file?'Analitzant el plat…':'Calculant…')+'</p><button class="ghost wide" id="shX">Cancel·la</button>');
   $('shX').onclick=closeSheet;
   try{
@@ -891,7 +951,12 @@ if(window.claude)$('cam').removeAttribute('capture');
 for(const id of['cam','gal'])$(id).onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)analyze(f,'')};
 const txtGo=()=>{const t=$('ftxt').value.trim();if(!t){$('ftxt').focus();return}$('ftxt').value='';analyze(null,t)};
 $('fest').onclick=txtGo;$('ftxt').onkeydown=e=>{if(e.key==='Enter')txtGo()};
-$('madd').onclick=()=>{const k=num($('mk').value);if(!k){$('mk').focus();return}day(S.sel).food.push({id:uid(),name:($('mn').value.trim()||'Aliment').slice(0,120),kcal:k,p:num($('mp').value),c:num($('mc').value),g:num($('mg').value),meal:mealNow(),th:''});saveDay(S.sel);for(const i of['mn','mk','mp','mc','mg'])$(i).value='';render();toast('Afegit')};
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-addm]');if(a){ADDM=a.dataset.addm;render();$('addBox').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});return}
+  const f=e.target.closest('[data-addfor]');if(f){ADDM=f.dataset.addfor===mealNow()?null:f.dataset.addfor;render();return}
+});
+$('addAuto').onclick=()=>{ADDM=null;render()};
+$('madd').onclick=()=>{const k=num($('mk').value);if(!k){$('mk').focus();return}day(S.sel).food.push({id:uid(),name:($('mn').value.trim()||'Aliment').slice(0,120),kcal:k,p:num($('mp').value),c:num($('mc').value),g:num($('mg').value),meal:mealForAdd(),th:''});saveDay(S.sel);for(const i of['mn','mk','mp','mc','mg'])$(i).value='';render();toast('Afegit')};
 $('aadd').onclick=()=>{const m=num($('amin').value);if(!m){$('amin').focus();return}day(S.sel).manual.push({id:uid(),sp:$('asp').value,min:Math.min(m,600),i:+$('aint').value});saveDay(S.sel);$('amin').value='';render();toast('Entrenament afegit')};
 $('srcSeg').onclick=e=>{const b=e.target.closest('[data-src]');if(!b)return;S.profile=cleanProf(Object.assign({},prof(),{src:b.dataset.src}));saveProf();extKey='';needsAllow=false;S.st='';watchExt();render()};
 $('stsync').onclick=async()=>{const src=prof().src;if(S.mode==='local'){if(src==='strava')syncStravaLocal(true);return}if(!mcp||src==='manual')return;
@@ -901,7 +966,7 @@ $('gimp').onclick=()=>pick('gfile');
 $('gfile').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{const n=importGarmin(await f.text());S.st='Garmin: '+n+' activitats importades del CSV.';toast(n+' activitats importades')}catch(er){S.st=er.message==='cols'?'Aquest CSV no té les columnes de data i calories de Garmin Connect.':'No s\'ha pogut llegir el CSV.'}render()};
 $('tundo').onclick=()=>{if(undoFn)undoFn();undoFn=null;$('toast').hidden=true;render()};
 document.addEventListener('click',e=>{
-  const fq=e.target.closest('[data-fq]');if(fq){const f=FQ[+fq.dataset.fq];if(!f)return;const it={id:uid(),name:f.name,kcal:f.kcal,p:f.p,c:f.c,g:f.g,meal:mealNow(),th:''},d=S.sel;day(d).food.push(it);saveDay(d);render();toast('Afegit: '+f.name,()=>{const D=day(d);D.food=D.food.filter(x=>x!==it);saveDay(d)});return}
+  const fq=e.target.closest('[data-fq]');if(fq){const f=FQ[+fq.dataset.fq];if(!f)return;const it={id:uid(),name:f.name,kcal:f.kcal,p:f.p,c:f.c,g:f.g,meal:mealForAdd(),th:''},d=S.sel;day(d).food.push(it);saveDay(d);render();toast('Afegit: '+f.name,()=>{const D=day(d);D.food=D.food.filter(x=>x!==it);saveDay(d)});return}
   const b=e.target.closest('[data-del]');if(!b)return;const k=b.dataset.del,d=S.sel;
   if(k==='food'){const D=day(d),i=+b.dataset.i,it=D.food.splice(i,1)[0];if(!it)return;saveDay(d);toast('Eliminat: '+it.name,()=>{day(d).food.splice(i,0,it);saveDay(d)})}
   if(k==='act'){const D=day(d),i=D.manual.findIndex(a=>a.id===b.dataset.id);if(i<0)return;const it=D.manual.splice(i,1)[0];saveDay(d);toast('Entrenament eliminat',()=>{day(d).manual.splice(i,0,it);saveDay(d)})}
@@ -1075,6 +1140,37 @@ function gemini(){if(GEMP)return GEMP;GEMP=(async()=>{let last;for(const v of['1
     let app;try{app=A.getApp('ai')}catch(e){app=A.initializeApp(FB_CONFIG,'ai')}
     if(RECAPTCHA_SITE_KEY){const C=await import(base+'firebase-app-check.js');C.initializeAppCheck(app,{provider:new C.ReCaptchaV3Provider(RECAPTCHA_SITE_KEY),isTokenAutoRefreshEnabled:true})}
     return{ai:M.getAI(app,{backend:new M.GoogleAIBackend()}),m:M}}catch(e){last=e}}GEMP=null;throw{code:'gem_load',message:String(last)}})();return GEMP}
+/* Clau pública de Web Push (Firebase, Configuració del projecte, Cloud Messaging, Certificats de Web Push). */
+const VAPID_KEY=null;
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent),isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function myToken(){try{return localStorage.getItem('dieta.pushToken')||''}catch(e){return''}}
+function renderPush(){const c=$('pushCard');c.hidden=S.store!=='fb';if(c.hidden)return;
+  for(const m of['esm','din','ber','sop']){const el=$('pt_'+m);if(document.activeElement!==el)el.value=S.push.times[m]||''}
+  const mine=myToken(),on=S.push.enabled&&mine&&S.push.tokens[mine];
+  $('pushOn').hidden=!!on;$('pushOff').hidden=!on;$('pushTest').hidden=!on;
+  $('pushMsg').className='msg'+(on?' ok':'');
+  $('pushMsg').textContent=on?'Avisos activats en aquest dispositiu.':!VAPID_KEY?'Falta un pas de configuració a Firebase (clau de Web Push).':isIOS&&!isStandalone()?'A l\'iPhone primer afegeix l\'app a la pantalla d\'inici (Compartir, Afegir a la pantalla d\'inici) i obre-la des de la icona.':'';}
+function savePush(){if(db)put('config/push',{enabled:S.push.enabled,tokens:S.push.tokens,times:S.push.times})}
+async function enablePush(){const msg=$('pushMsg');msg.className='msg err';
+  if(!VAPID_KEY){msg.textContent='Falta un pas de configuració a Firebase (clau de Web Push).';return}
+  if(isIOS&&!isStandalone()){msg.textContent='A l\'iPhone, primer afegeix l\'app a la pantalla d\'inici i obre-la des de la icona.';return}
+  if(!('Notification'in window)||!('serviceWorker'in navigator)||!('PushManager'in window)){msg.textContent='Aquest navegador no permet notificacions. Al mòbil, fes servir l\'app instal·lada a la pantalla d\'inici.';return}
+  const bt=$('pushOn');bt.disabled=true;msg.className='msg';msg.textContent='Activant…';
+  try{
+    const perm=await Notification.requestPermission();if(perm!=='granted'){msg.className='msg err';msg.textContent='No has donat permís per a les notificacions. Pots canviar-ho a la configuració del navegador.';return}
+    const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+    if(!firebase.messaging)await loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js');
+    const token=await firebase.messaging().getToken({vapidKey:VAPID_KEY,serviceWorkerRegistration:reg});
+    if(!token)throw new Error('sense token');
+    try{localStorage.setItem('dieta.pushToken',token)}catch(e){}
+    S.push.tokens[token]={ua:navigator.userAgent.slice(0,90),at:Date.now()};S.push.enabled=true;savePush();renderPush();
+    reg.showNotification('Avisos activats',{body:'T\'avisaré si a l\'hora d\'un àpat encara no l\'has apuntat.',icon:'icon-192.png'});
+  }catch(e){msg.className='msg err';msg.textContent='No s\'han pogut activar els avisos: '+String(e&&e.message||e).slice(0,140)}
+  finally{bt.disabled=false}}
+$('pushOn').onclick=enablePush;
+$('pushOff').onclick=()=>{const t=myToken();if(t)delete S.push.tokens[t];S.push.enabled=Object.keys(S.push.tokens).length>0;savePush();renderPush();toast('Avisos desactivats en aquest dispositiu')};
+$('pushTest').onclick=async()=>{try{const reg=await navigator.serviceWorker.ready;reg.showNotification('Has dinat?',{body:'Així és com t\'arribaran els avisos.',icon:'icon-192.png'})}catch(e){toast('No s\'ha pogut mostrar la notificació')}};
+for(const m of['esm','din','ber','sop'])$('pt_'+m).addEventListener('change',e=>{if(/^\d\d:\d\d$/.test(e.target.value)){S.push.times[m]=e.target.value;savePush();toast('Hora desada')}});
 const FB_EMAIL_SHA='e66aa29e081d41fe0e569d0b60b578e69389ba9ce7dab747d4c86b4d792a1e1c';
 let FB=null,FBUSER=null;
 async function emailOk(em){try{const h=await crypto.subtle.digest('SHA-256',TE.encode(em));return[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')===FB_EMAIL_SHA}catch(e){return false}}
@@ -1126,6 +1222,7 @@ function startFb(u){
   bootDb(d,'local');
   let firstK=true;
   d.doc('config/keys').onSnapshot(sn=>{if(sn.metadata&&sn.metadata.hasPendingWrites)return;KEYS=sn.exists?Object.assign({},sn.data()):{};if(firstK){firstK=false;stravaCallback()}render()},()=>{});
+  d.doc('config/push').onSnapshot(sn=>{const P=(sn.exists&&sn.data())||{};S.push={enabled:!!P.enabled,tokens:Object.assign({},P.tokens),times:Object.assign({esm:'10:30',din:'15:30',ber:'18:30',sop:'22:00'},P.times)};renderPush()},()=>{});
   d.doc('config/acts').onSnapshot(sn=>{if(stBusy||(sn.metadata&&sn.metadata.hasPendingWrites))return;const A=(sn.exists&&sn.data())||{};ACTS={strava:Object.assign({},A.strava),garmin:Object.assign({},A.garmin),synced:Object.assign({},A.synced)};extFromCache();render()},()=>{});
 }
 
