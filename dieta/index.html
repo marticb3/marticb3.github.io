@@ -230,7 +230,7 @@ body.locked .tabs,body.locked main,body.locked .top{visibility:hidden}
   <div class="card coach" id="coach"></div>
   <div class="card" id="todayPlan" hidden></div>
   <button class="btn ghost wide" id="fsug" style="margin-bottom:14px">Què menjo ara?</button>
-  <div class="card sug" id="sug" hidden></div>
+  <div class="card" id="sug" hidden></div>
   <details class="card"><summary id="eqs">Com surt l'objectiu</summary><table class="eq" id="eq"></table></details>
 </section>
 
@@ -242,7 +242,7 @@ body.locked .tabs,body.locked main,body.locked .top{visibility:hidden}
   </div>
   <div class="card">
     <label for="ftxt">O escriu què has menjat</label>
-    <div class="inrow"><input id="ftxt" placeholder="2 ous, pa amb tomàquet i cafè amb llet" enterkeyhint="go"><button id="fest">Calcula</button></div>
+    <div class="inrow"><input id="ftxt" name="menjar-text" type="text" autocomplete="off" autocorrect="on" data-lpignore="true" data-1p-ignore placeholder="2 ous, pa amb tomàquet i cafè amb llet" enterkeyhint="go"><button id="fest">Calcula</button></div>
     <p class="note" id="aiNote"></p>
   </div>
   <div id="freqW" hidden><h3>Repetir</h3><div class="chips" id="freq"></div></div>
@@ -250,7 +250,7 @@ body.locked .tabs,body.locked main,body.locked .top{visibility:hidden}
   <details class="card">
     <summary>Afegir a mà amb l'etiqueta</summary>
     <div class="grid2" style="margin-top:10px">
-      <div class="full"><label for="mn">Aliment</label><input id="mn" placeholder="Batut de proteïna"></div>
+      <div class="full"><label for="mn">Aliment</label><input id="mn" name="aliment" autocomplete="off" data-lpignore="true" data-1p-ignore placeholder="Batut de proteïna"></div>
       <div><label for="mk">kcal</label><input id="mk" type="number" min="0" inputmode="numeric"></div>
       <div><label for="mp">Proteïna g</label><input id="mp" type="number" min="0" inputmode="decimal"></div>
       <div><label for="mc">Carbos g</label><input id="mc" type="number" min="0" inputmode="decimal"></div>
@@ -812,7 +812,7 @@ function shrink(file,max,q){return new Promise((res,rej)=>{const u=URL.createObj
 const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
 async function askAI(prompt,blob,o){o=o||{};
   const pp=prof(),model=(blob||o.kind==='plan')?pp.mImg:pp.mTxt,tier=model.includes('haiku')?'quick':model.includes('opus')?'complex':'default';
-  if(sample){const so={model,modelTier:tier};if(blob)so.images=[blob];if(o.onText)so.onText=o.onText;if(o.signal)so.signal=o.signal;if(o.json)return sample.json(prompt,so);return(await sample(prompt,so)).text}
+  if(sample){const so={model,modelTier:tier};if(blob)so.images=[blob];if(o.onText)so.onText=o.onText;if(o.signal)so.signal=o.signal;if(o.cache===false)so.cache=false;if(o.json)return sample.json(prompt,so);return(await sample(prompt,so)).text}
   if(useGem()){const G=await gemini(),gm=(blob||o.kind==='plan')?pp.gImg:pp.gTxt;
     const mdl=G.m.getGenerativeModel(G.ai,Object.assign({model:gm},o.json?{generationConfig:{responseMimeType:'application/json'}}:{}));
     const parts=[prompt];if(blob)parts.push({inlineData:{data:await b64(blob),mimeType:'image/jpeg'}});
@@ -909,18 +909,59 @@ document.addEventListener('click',e=>{
 });
 $('wadd').onclick=()=>{const d=$('wd').value,kg=num($('wkg').value),bf=num($('wbf').value);if(!/^\d{4}-\d\d-\d\d$/.test(d)||(!kg&&!bf)){$('wkg').focus();return}S.weighins=cleanW(S.weighins.filter(x=>x.d!==d).concat([{d,kg:Math.min(kg,250),bf:Math.min(bf,60)}]));saveW();$('wkg').value='';$('wbf').value='';render();toast('Pesatge desat')};
 $('psave').onclick=()=>{const pv=prof(),o={confirmed:true,src:pv.src,mImg:pv.mImg,mTxt:pv.mTxt,aiProv:pv.aiProv,gImg:pv.gImg,gTxt:pv.gTxt};for(const k of PF)o[k]=k==='sex'?$('p_sex').value:($('p_'+k).value===''&&k==='bf'?0:Number($('p_'+k).value));S.profile=cleanProf(o);saveProf();fillProf(true);$('pmsg').textContent='Perfil desat.';render();setTimeout(()=>{$('pmsg').textContent=''},3000)};
-let sugCtl=null;
-$('fsug').onclick=async()=>{
+let sugCtl=null,SUG=null;
+const MORDER=['esm','din','ber','sop'];
+function nextMeal(c){
+  const pr=S.plan.prefs||{},n=[3,4,5].includes(+pr.meals)?+pr.meals:4,slots=n===3?['esm','din','sop']:['esm','din','ber','sop'];
+  const done=new Set(c.food.map(f=>f.meal));
+  let last=-1;slots.forEach((m,i)=>{if(done.has(m))last=i});
+  let idx=last+1;
+  if(S.sel===TODAY){const now=slots.indexOf(mealNow());if(now>idx)idx=now}
+  if(idx>=slots.length)return{meal:'snk',slots,left:['snk'],late:true};
+  return{meal:slots[idx],slots,left:slots.slice(idx),late:false};
+}
+function slotTarget(c,nm){
+  const pr=S.plan.prefs||{},n=[3,4,5].includes(+pr.meals)?+pr.meals:4,sp=SPLIT[n]||SPLIT[4];
+  const rem={k:c.target-c.eat.k,p:c.prot-c.eat.p,c:c.carb-c.eat.c,g:c.fat-c.eat.g};
+  if(nm.late)return{k:Math.max(0,Math.min(250,rem.k)),p:Math.max(0,Math.min(30,rem.p)),c:Math.max(0,Math.min(20,rem.c)),g:Math.max(0,Math.min(10,rem.g)),rem};
+  const w=nm.left.reduce((s,m)=>s+(sp[m]||0),0)||1,f=(sp[nm.meal]||.25)/w;
+  return{k:Math.max(0,rem.k*f),p:Math.max(0,rem.p*f),c:Math.max(0,rem.c*f),g:Math.max(0,rem.g*f),rem};
+}
+const sugCard=(o,i)=>'<div class="card pm" style="margin-bottom:10px"><div class="mh"><h3>'+esc(o.nom)+'</h3><b>'+nf(o.kcal)+' kcal</b></div><ul>'+o.plats.map(x=>'<li>'+esc(x.nom)+(x.q?' <span class="q">'+esc(x.q)+'</span>':'')+'</li>').join('')+'</ul>'+(o.why?'<p class="note" style="margin:0 0 8px">'+esc(o.why)+'</p>':'')+'<div class="ft"><span>'+macro(o)+'</span><button class="ghost" data-sugeat="'+i+'">Ho he menjat</button></div></div>';
+async function suggest(fresh){
   const c=calc(S.sel),el=$('sug'),bt=$('fsug');el.hidden=false;
   if(!aiReady()){el.textContent=aiErr({code:'no_ai'});return}
-  const r={k:c.target-c.eat.k,p:c.prot-c.eat.p,c:c.carb-c.eat.c,g:c.fat-c.eat.g};
-  const pr='Ets dietista-nutricionista esportiu. Proposa 3 opcions concretes i senzilles de cuina mediterrània, amb ingredients de supermercat, per al proper àpat d\''+(c.p.sex==='h'?'un home':'una dona')+' de '+nf(c.w)+' kg que vol baixar el percentatge de greix sense perdre múscul ni rendiment. '+(S.sel===TODAY?'Ara són les '+new Date().getHours()+' h. ':'')+'Entrenaments del dia: '+(c.acts.map(a=>a.label+' '+nf(a.min)+' min').join('; ')||'cap')+'. Ja ha menjat: '+(c.food.map(f=>f.name).join(', ')||'res')+'. Li queden: '+nf(r.k)+' kcal, '+nf(r.p)+' g de proteïna, '+nf(r.c)+' g de carbohidrats i '+nf(r.g)+' g de greix (si algun és negatiu, ja l\'ha superat). Respon en català, en text pla sense markdown: una línia per opció amb quantitats i kcal aproximades, i una última línia amb un consell breu de timing respecte l\'entrenament. Si li queden menys de 150 kcal, proposa només alguna cosa molt lleugera o res.';
-  if(sugCtl)sugCtl.abort();sugCtl=new AbortController();
-  el.textContent='Pensant…';bt.disabled=true;
-  try{await askAI(pr,null,{quick:true,signal:sugCtl.signal,onText:({text})=>{el.textContent=text}})}
-  catch(e){const m=aiErr(e);el.textContent=e&&e.text?e.text:m;if(!m&&!(e&&e.text))el.hidden=true}
-  finally{bt.disabled=false}
-};
+  const nm=nextMeal(c),t=slotTarget(c,nm),pr=S.plan.prefs||{},r=x=>Math.round(x);
+  const mName=nm.late?'un resopó lleuger':mealName(nm.meal).toLowerCase();
+  const recent=[];for(let i=0;i<7;i++)for(const f of((S.days[addD(S.sel,-i)]||{}).food||[])){const k=f.name.replace(/ ×[\d,.]+$/,'');if(!recent.includes(k))recent.push(k)}
+  let hist=[];try{hist=JSON.parse(localStorage.getItem('dieta.sugHist')||'[]')}catch(e){}
+  const today=c.food.map(f=>mealName(f.meal)+': '+f.name).join('; ')||'res encara';
+  const acts=c.acts.map(a=>a.label+' '+nf(a.min)+' min').join('; ')||'cap';
+  const prompt='Ets dietista-nutricionista esportiu. Proposa 3 opcions realistes i sanes per al proper àpat ('+mName+') d\'un '+(c.p.sex==='h'?'home':'dona')+' de '+c.p.age+' anys i '+f1(c.w)+' kg'+(c.bf?' amb un '+f1(c.bf)+'% de greix':'')+' que entrena gairebé cada dia (gimnàs, córrer, pàdel). Objectiu: baixar el percentatge de greix mantenint la massa muscular.\n'+
+  (S.sel===TODAY?'Ara són les '+new Date().getHours()+':'+String(new Date().getMinutes()).padStart(2,'0')+'. ':'')+'Avui ha menjat: '+today+'. Entrenaments d\'avui: '+acts+'.\n'+
+  'Per a aquest àpat apunta a uns '+r(t.k)+' kcal, com a mínim '+r(t.p)+' g de proteïna, uns '+r(t.c)+' g de carbohidrats i uns '+r(t.g)+' g de greix (al dia li queden '+r(t.rem.k)+' kcal i '+r(t.rem.p)+' g de proteïna).'+(t.rem.k<150?' Li queda molt poc: proposa només opcions molt lleugeres i riques en proteïna.':'')+'\n'+
+  'Preferències: temps per cuinar '+({poc:'poc',normal:'normal',batch:'fa batch cooking'})[pr.cook||'normal']+'. No menja: '+(pr.no||'res a destacar')+'. Li agrada o té a casa: '+([pr.yes,nm.meal==='esm'?pr.esm:''].filter(Boolean).join(', ')||'no ho ha dit')+'.\n'+
+  'Varietat: no repeteixis plats que ja ha menjat aquesta setmana ('+(recent.slice(0,30).join('; ')||'cap')+')'+(hist.length?' ni aquestes propostes recents ('+hist.slice(0,15).join('; ')+')':'')+'. Les 3 opcions han de ser diferents entre elles en la font de proteïna i de carbohidrats, i complementar el que ja ha menjat avui (si avui ha anat curt de verdura o de fruita, inclou-n\'hi).\n'+
+  'Han de ser plats casolans de cuina mediterrània, amb ingredients de supermercat a Catalunya, fàcils de preparar, amb quantitats en grams o unitats, i calories i macros calculades amb valors reals de taules de composició.\n'+
+  'Respon NOMÉS amb JSON: {"opcions":[{"nom":"nom curt en català","plats":[{"nom":"Pit de pollastre a la planxa","q":"180 g"}],"kcal":0,"p":0,"c":0,"g":0,"per_que":"una frase de per què encaixa"}],"consell":"una frase curta de timing o hidratació"}.';
+  if(sugCtl)sugCtl.abort();sugCtl=new AbortController();const ctl=sugCtl;
+  el.innerHTML='<p class="msg" style="margin:0"><span class="spin"></span>Preparant propostes per al '+esc(nm.late?'resopó':mealName(nm.meal).toLowerCase())+'…</p>';bt.disabled=true;
+  try{
+    const res=await askAI(prompt,null,{json:true,signal:ctl.signal,cache:fresh?false:undefined});
+    if(ctl!==sugCtl)return;
+    const ops=(res&&Array.isArray(res.opcions)?res.opcions:[]).slice(0,3).map(o=>({nom:str(o&&o.nom,70),plats:arr(o&&o.plats).slice(0,6).map(x=>({nom:str(x&&x.nom,90),q:str(x&&(x.q??x.quantitat),50)})),kcal:num(o&&o.kcal),p:num(o&&o.p),c:num(o&&o.c),g:num(o&&o.g),why:str(o&&o.per_que,200)})).filter(o=>o.nom&&o.kcal>0);
+    if(!ops.length)throw{code:'invalid_json'};
+    SUG={meal:nm.late?'snk':nm.meal,ops};
+    try{localStorage.setItem('dieta.sugHist',JSON.stringify(ops.map(o=>o.nom).concat(hist).slice(0,30)))}catch(e){}
+    el.innerHTML='<div class="mh" style="margin-bottom:8px"><h3>'+esc(nm.late?'Resopó lleuger':mealName(nm.meal))+'</h3><span class="note" style="margin:0">objectiu ~'+nf(t.k)+' kcal · '+nf(t.p)+' g proteïna</span></div>'+ops.map(sugCard).join('')+(res.consell?'<p class="note">'+esc(str(res.consell,240))+'</p>':'')+'<button class="ghost wide" id="sugMore" style="margin-top:8px">Altres propostes</button>';
+    $('sugMore').onclick=()=>suggest(true);
+  }catch(e){if(ctl!==sugCtl)return;const m=aiErr(e);if(!m){el.hidden=true;return}el.textContent=m}
+  finally{if(ctl===sugCtl)bt.disabled=false}
+}
+$('fsug').onclick=()=>suggest(false);
+$('sug').addEventListener('click',e=>{const b=e.target.closest('[data-sugeat]');if(!b||!SUG)return;const o=SUG.ops[+b.dataset.sugeat];if(!o)return;
+  const it={id:uid(),name:(o.nom+': '+o.plats.map(x=>x.nom).join(', ')).slice(0,120),kcal:o.kcal,p:o.p,c:o.c,g:o.g,meal:SUG.meal,th:''},d=S.sel;
+  day(d).food.push(it);saveDay(d);$('sug').hidden=true;SUG=null;render();toast('Afegit: '+nf(o.kcal)+' kcal',()=>{const D=day(d);D.food=D.food.filter(x=>x!==it);saveDay(d)})});
 $('dtGo').onclick=makePlan;
 for(const k of['meals','train','cook','no','yes','esm'])$('d_'+k).addEventListener('change',()=>{S.plan.prefs=readPrefs();savePlan()});
 $('d_days').onclick=e=>{const b=e.target.closest('[data-tday]');if(!b)return;const i=+b.dataset.tday,cur=trainDays().slice(),k=cur.indexOf(i);if(k<0)cur.push(i);else cur.splice(k,1);S.plan.prefs.days=cur.sort();savePlan();render()};
@@ -957,11 +998,12 @@ async function openVault(key,V){try{const pt=await crypto.subtle.decrypt({name:'
 async function keepSession(){try{SS.set('dieta.sk',b64e(await crypto.subtle.exportKey('raw',VKEY)))}catch(e){}}
 async function setPassword(pw){const salt=crypto.getRandomValues(new Uint8Array(16));VKEY=await deriveKey(pw,salt);VSALT=b64e(salt);await sealAll();await keepSession()}
 function lockNow(){SS.del('dieta.sk');location.reload()}
+function lockInputs(off){for(const i of $('lkF').querySelectorAll('input'))i.disabled=off;$('lkUser').disabled=off||S.store==='fb'}
 function loadPayload(P){P=P||{};const L=P.data||{};
   S.profile=L.profile?cleanProf(L.profile):null;S.plan=cleanPlanDoc(L.plan);S.weighins=cleanW(L.weighins);const o={};for(const[d,v]of Object.entries(L.days||{}))if(/^\d{4}-\d\d-\d\d$/.test(d))o[d]=cleanDay(v);S.days=o;
   KEYS=P.keys&&typeof P.keys==='object'?P.keys:{};const A=P.acts&&typeof P.acts==='object'?P.acts:{};ACTS={strava:A.strava||{},garmin:A.garmin||{},synced:A.synced||{}};}
 function showLock(mode,msg){
-  document.body.classList.add('locked');$('lock').hidden=false;
+  document.body.classList.add('locked');$('lock').hidden=false;lockInputs(false);
   const cr=mode==='create';$('lkEW').hidden=true;$('lkUser').disabled=false;
   $('lkMsg').textContent=msg||(cr?'Crea una contrasenya perquè només tu puguis obrir l\'app en aquest dispositiu. Les dades es guardaran xifrades.':'Introdueix la teva contrasenya.');
   $('lkP2W').hidden=!cr;$('lkGo').textContent=cr?'Crea la contrasenya i entra':'Entra';
@@ -981,7 +1023,7 @@ function showLock(mode,msg){
   setTimeout(()=>$('lkP').focus(),50);
 }
 function unlocked(){
-  $('lock').hidden=true;document.body.classList.remove('locked');
+  $('lock').hidden=true;document.body.classList.remove('locked');lockInputs(true);
   extFromCache();stravaCallback();
   fillProf(true);render();
 }
@@ -1029,7 +1071,7 @@ let FB=null,FBUSER=null;
 async function emailOk(em){try{const h=await crypto.subtle.digest('SHA-256',TE.encode(em));return[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')===FB_EMAIL_SHA}catch(e){return false}}
 function loadScript(src){return new Promise((res,rej)=>{const t=document.createElement('script');t.src=src;t.onload=res;t.onerror=()=>rej(new Error(src));document.head.appendChild(t)})}
 function showLockFb(msg){
-  document.body.classList.add('locked');$('lock').hidden=false;
+  document.body.classList.add('locked');$('lock').hidden=false;lockInputs(false);
   $('lkMsg').textContent=msg||'Inicia sessió per entrar a la teva app.';
   const remE=LS.get('dieta.email','');if(remE&&!$('lkE').value)$('lkE').value=remE;
   $('lkEW').hidden=!!remE;$('lkWho').hidden=!remE;$('lkWhoE').textContent=remE;$('lkUser').disabled=true;$('lkP2W').hidden=true;$('lkGo').textContent='Inicia sessió';$('lkGo').disabled=!FB;
@@ -1071,7 +1113,7 @@ async function bootFirebase(){
 function startFb(u){
   FBUSER=u;const base='users/'+u.uid+'/';
   const d={doc:p=>FB.fs.doc(base+p),collection:p=>FB.fs.collection(base+p)};
-  $('lock').hidden=true;document.body.classList.remove('locked');
+  $('lock').hidden=true;document.body.classList.remove('locked');lockInputs(true);
   bootDb(d,'local');
   let firstK=true;
   d.doc('config/keys').onSnapshot(sn=>{if(sn.metadata&&sn.metadata.hasPendingWrites)return;KEYS=sn.exists?Object.assign({},sn.data()):{};if(firstK){firstK=false;stravaCallback()}render()},()=>{});
