@@ -283,6 +283,7 @@ code{background:var(--soft);padding:1px 5px;border-radius:6px;overflow-wrap:anyw
       <div class="full"><label>Dies que entreno</label><div class="chips" id="d_days" style="margin:0"></div></div>
       <div class="full"><label for="d_cook">Temps per cuinar</label><select id="d_cook"><option value="poc">Poc: plats ràpids</option><option value="normal">Normal: cuino cada dia</option><option value="batch">Batch cooking el cap de setmana</option></select></div>
       <div class="full"><label for="d_no">No menjo o em sent malament</label><input id="d_no" placeholder="Ex.: marisc, lactosa, fetge"></div>
+      <div class="full"><label for="d_esm">Per esmorzar m'agrada</label><input id="d_esm" placeholder="Ex.: ous remenats, hummus, formatge, pernil dolç, llom"></div>
       <div class="full"><label for="d_yes">M'agrada o sempre tinc a casa</label><input id="d_yes" placeholder="Ex.: crêpes casolanes, ous, arròs, pollastre, iogurts"></div>
     </div>
   </details>
@@ -380,16 +381,16 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}
 let KEYS=LS.get('dieta.keys',{});
 let ACTS=LS.get('dieta.acts',null)||{};ACTS.strava=ACTS.strava||{};ACTS.garmin=ACTS.garmin||{};ACTS.synced=ACTS.synced||{};
 
-const S={profile:null,weighins:[],days:{},plan:{prefs:{meals:4,train:'tarda',cook:'normal',no:'',yes:'',days:null},plan:null,at:0,old:false},ext:{strava:{},garmin:{}},sel:TODAY,st:'',note:'',mode:'boot'};
+const S={profile:null,weighins:[],days:{},plan:{prefs:{meals:4,train:'tarda',cook:'normal',no:'',yes:'',esm:'',days:null},plan:null,at:0,old:false},ext:{strava:{},garmin:{}},sel:TODAY,st:'',note:'',mode:'boot'};
 let db=null,mcp=null,sample=null,undoFn=null,toastT=0,extUnsub=null,extKey='',needsAllow=false,PEND=null,FQ=[];
 
 function cleanProf(o){o=o||{};const p={confirmed:!!o.confirmed,src:SRC.includes(o.src)?o.src:'strava'};for(const k of PF){if(k==='sex'){p.sex=o.sex==='d'?'d':'h';continue}let n=Number(o[k]);if(k==='bf'&&(!isFinite(n)||n<=0)){p.bf=0;continue}if(!isFinite(n)||n<=0)n=DEF[k];p[k]=Math.min(LIM[k][1],Math.max(LIM[k][0],n))}return p}
 function cleanW(list){return(Array.isArray(list)?list:[]).filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.d)).map(x=>({d:x.d,kg:num(x.kg),bf:num(x.bf)})).sort((a,b)=>a.d<b.d?-1:1)}
 function cleanDay(o){o=o||{};return{food:(Array.isArray(o.food)?o.food:[]).map(f=>({id:String(f.id||uid()),name:String(f.name||'Aliment').slice(0,120),kcal:num(f.kcal),p:num(f.p),c:num(f.c),g:num(f.g),meal:MID.includes(f.meal)?f.meal:'snk',th:typeof f.th==='string'&&f.th.length<30000&&THRE.test(f.th)?f.th:''})),manual:(Array.isArray(o.manual)?o.manual:[]).map(a=>({id:String(a.id||uid()),sp:String(a.sp||'run'),min:num(a.min),i:[0,1,2].includes(+a.i)?+a.i:1}))}}
 const str=(x,n)=>String(x==null?'':x).slice(0,n||200);
-function cleanPrefs(o){o=o||{};const days=Array.isArray(o.days)?[...new Set(o.days.map(Number).filter(x=>Number.isInteger(x)&&x>=0&&x<=6))].sort():null;return{meals:[3,4,5].includes(+o.meals)?+o.meals:4,train:['matí','migdia','tarda','vespre','varia'].includes(o.train)?o.train:'tarda',cook:['poc','normal','batch'].includes(o.cook)?o.cook:'normal',no:str(o.no,200),yes:str(o.yes,300),days:days&&days.length?days:null}}
+function cleanPrefs(o){o=o||{};const days=Array.isArray(o.days)?[...new Set(o.days.map(Number).filter(x=>Number.isInteger(x)&&x>=0&&x<=6))].sort():null;return{meals:[3,4,5].includes(+o.meals)?+o.meals:4,train:['matí','migdia','tarda','vespre','varia'].includes(o.train)?o.train:'tarda',cook:['poc','normal','batch'].includes(o.cook)?o.cook:'normal',no:str(o.no,200),yes:str(o.yes,300),esm:str(o.esm,300),days:days&&days.length?days:null}}
 const arr=x=>Array.isArray(x)?x:[];
-function cleanOpt(m){m=m||{};return{id:str(m.id,8),apat:MID.includes(m.apat)?m.apat:'snk',dia:['entreno','descans'].includes(m.dia)?m.dia:'',nom:str(m.nom,70),plats:arr(m.plats).slice(0,8).map(x=>({nom:str(x&&x.nom,90),q:str(x&&(x.q??x.quantitat),50)})),kcal:num(m.kcal),p:num(m.p),c:num(m.c),g:num(m.g)}}
+function cleanOpt(m){m=m||{};return{id:str(m.id,8),apat:MID.includes(m.apat)?m.apat:'snk',dia:['entreno','descans'].includes(m.dia)?m.dia:'',nom:str(m.nom,70),plats:arr(m.plats).slice(0,8).map(x=>({nom:str(x&&x.nom,90),q:str(x&&(x.q??x.quantitat),90)})),kcal:num(m.kcal),p:num(m.p),c:num(m.c),g:num(m.g)}}
 function cleanPlanDoc(o){o=o||{};const pl=o.plan;let plan=null;
   if(pl&&typeof pl==='object'&&Array.isArray(pl.opcions)&&Array.isArray(pl.menu)){
     const opcions=pl.opcions.slice(0,40).map(cleanOpt).filter(x=>x.id),ids=new Set(opcions.map(x=>x.id));
@@ -607,7 +608,7 @@ function renderDiet(){
   $('dtT').innerHTML=T.map(t=>'<div class="tg2"><small>'+t[0]+'</small><b>'+nf(t[1].target)+' kcal</b><small>P '+nf(t[1].prot)+' · C '+nf(t[1].carb)+' · G '+nf(t[1].fat)+' g</small></div>').join('');
   const P=S.plan,pl=P.plan,pr=P.prefs;
   $('dtGo').textContent=pl?'Refés el pla des de zero':'Fes-me el pla';
-  for(const k of['meals','train','cook','no','yes']){const el=$('d_'+k);if(document.activeElement!==el)el.value=String(pr[k])}
+  for(const k of['meals','train','cook','no','yes','esm']){const el=$('d_'+k);if(document.activeElement!==el)el.value=String(pr[k])}
   const td=trainDays();$('d_days').innerHTML=DS.map((x,i)=>'<button class="chip" data-tday="'+i+'" aria-pressed="'+td.includes(i)+'">'+x+'</button>').join('');
   $('dtPrefW').open=!pl;
   renderTodayPlan();
@@ -623,7 +624,7 @@ function renderDiet(){
   $('dtPlan').innerHTML=h;
 }
 function savePlan(){if(db)put('config/plan',S.plan);else persist()}
-function readPrefs(){return cleanPrefs({meals:$('d_meals').value,train:$('d_train').value,cook:$('d_cook').value,no:$('d_no').value.trim(),yes:$('d_yes').value.trim(),days:S.plan.prefs.days})}
+function readPrefs(){return cleanPrefs({meals:$('d_meals').value,train:$('d_train').value,cook:$('d_cook').value,no:$('d_no').value.trim(),yes:$('d_yes').value.trim(),esm:$('d_esm').value.trim(),days:S.plan.prefs.days})}
 let dtCtl=null;
 async function makePlan(){
   const bt=$('dtGo'),msg=$('dtMsg');
@@ -641,7 +642,7 @@ async function makePlan(){
   'Esport dels últims 7 dies: '+(Object.entries(sports).map(([k,v])=>k+' ×'+v).join(', ')||'cap registrat')+'; unes '+r(te.min)+' min per dia d\'entrenament, sobretot '+(pr.train==='varia'?'a hores variables':'al '+pr.train)+'. Dies d\'entrenament: '+pr.days.map(i=>DN[i]).join(', ')+'.\n'+
   'Objectius actuals: dia d\'entrenament '+r(A.target)+' kcal ('+r(A.prot)+' g proteïna, '+r(A.carb)+' g carbohidrats, '+r(A.fat)+' g greix); dia de descans '+r(B.target)+' kcal ('+r(B.prot)+' g P, '+r(B.carb)+' g C, '+r(B.fat)+' g G).\n'+
   'Repartiment per àpat en dia d\'entrenament: '+ap.map(k=>slot(A,k)).join('; ')+'. En dia de descans: '+ap.map(k=>slot(B,k)).join('; ')+'.\n'+
-  'Preferències: '+pr.meals+' àpats al dia; temps per cuinar: '+({poc:'poc, plats ràpids',normal:'normal, cuina cada dia',batch:'fa batch cooking el cap de setmana'})[pr.cook]+'. No menja: '+(pr.no||'res a destacar')+'. Li agrada o té a casa: '+(pr.yes||'no ho ha dit')+'. Aquests dies ha menjat: '+(eaten.slice(0,25).join('; ')||'encara no hi ha registres')+'.\n'+
+  'Preferències: '+pr.meals+' àpats al dia; temps per cuinar: '+({poc:'poc, plats ràpids',normal:'normal, cuina cada dia',batch:'fa batch cooking el cap de setmana'})[pr.cook]+'. No menja: '+(pr.no||'res a destacar')+'. Li agrada o té a casa: '+(pr.yes||'no ho ha dit')+'.'+(pr.esm?' Per esmorzar li agrada: '+pr.esm+'; fes servir aquests aliments a les opcions d\'esmorzar, combinats de maneres diferents.':'')+' Aquests dies ha menjat: '+(eaten.slice(0,25).join('; ')||'encara no hi ha registres')+'.\n'+
   'Fes:\n1) De 2 a 4 fases que sumin unes '+wks+' setmanes (per exemple: adaptació, dèficit principal, una setmana de pausa a manteniment cada 6-8 setmanes per protegir el múscul i el rendiment, i transició a manteniment al final), cadascuna amb kcal de dia d\'entrenament i de descans, el ritme esperat (entre el 0,5 i l\'1% del pes per setmana com a màxim) i una nota curta.\n'+
   '2) Un banc d\'opcions: per a cada àpat ('+ap.join(', ')+') unes 6 opcions ben diferents (la meitat pensades per a dia d\'entrenament, amb més carbohidrats, i la meitat per a dia de descans, amb menys carbohidrats i més verdura), amb proteïnes variades (ous, pollastre, gall dindi, peix blanc, peix blau, llegums, vedella magra, làctics) i carbohidrats variats (arròs, pasta, patata, pa, civada, quinoa, llegums, fruita). Cada opció ha d\'encaixar amb el repartiment del seu àpat i portar prou proteïna per mantenir el múscul. Cuina mediterrània i casolana, ingredients de supermercat a Catalunya, quantitats en grams o unitats, màxim 4 línies per opció. Aprofita els seus hàbits quan encaixin.\n'+
   '3) Un calendari rotatiu de 4 setmanes (de dilluns a diumenge) on cada dia i cada àpat té 2 propostes del banc (3 al dinar i al sopar), sense repetir la mateixa combinació de dinar o sopar més de 2 cops per setmana i amb setmanes diferents entre elles. Els dies '+pr.days.map(i=>DN[i]).join(', ')+' són "entreno" i la resta "descans"; tria propostes d\'entrenament o de descans segons el dia.\n'+
@@ -850,7 +851,7 @@ $('fsug').onclick=async()=>{
   finally{bt.disabled=false}
 };
 $('dtGo').onclick=makePlan;
-for(const k of['meals','train','cook','no','yes'])$('d_'+k).addEventListener('change',()=>{S.plan.prefs=readPrefs();savePlan()});
+for(const k of['meals','train','cook','no','yes','esm'])$('d_'+k).addEventListener('change',()=>{S.plan.prefs=readPrefs();savePlan()});
 $('d_days').onclick=e=>{const b=e.target.closest('[data-tday]');if(!b)return;const i=+b.dataset.tday,cur=trainDays().slice(),k=cur.indexOf(i);if(k<0)cur.push(i);else cur.splice(k,1);S.plan.prefs.days=cur.sort();savePlan();render()};
 $('dtPlan').addEventListener('click',e=>{
   const cm=e.target.closest('[data-cm]');if(cm){CALM+=+cm.dataset.cm;CALD=null;const st=dt(planStart()),f=new Date(st.getFullYear(),st.getMonth()+CALM,1);for(let i=0;i<31;i++){const d=iso(new Date(f.getFullYear(),f.getMonth(),1+i));if(planPos(d)){CALD=d;break}}render();return}
