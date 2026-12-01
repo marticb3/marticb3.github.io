@@ -341,6 +341,14 @@ body.locked .tabs,body.locked main,body.locked .top{visibility:hidden}
     <button class="wide" id="psave" style="margin-top:12px">Desa el perfil</button>
     <p class="msg ok" id="pmsg"></p>
   </div>
+  <div class="card">
+    <h3>Models de Claude</h3>
+    <p class="note" style="margin-top:0">Quin model analitza cada cosa. Si el teu pla no inclou el model triat, se'n fa servir un de semblant.</p>
+    <div class="grid2" style="margin-top:10px">
+      <div><label for="m_img">Fotos i pla del dietista</label><select id="m_img"></select></div>
+      <div><label for="m_txt">Text i suggeriments</label><select id="m_txt"></select></div>
+    </div>
+  </div>
   <div class="card" id="conn"></div>
   <div class="card">
     <h3>Les teves dades</h3>
@@ -414,7 +422,9 @@ let ACTS={strava:{},garmin:{},synced:{}};
 const S={profile:null,weighins:[],days:{},plan:{prefs:{meals:4,train:'tarda',cook:'normal',no:'',yes:'',esm:'',days:null},plan:null,at:0,old:false},ext:{strava:{},garmin:{}},sel:TODAY,st:'',note:'',mode:'boot'};
 let db=null,mcp=null,sample=null,undoFn=null,toastT=0,extUnsub=null,extKey='',needsAllow=false,PEND=null,FQ=[];
 
-function cleanProf(o){o=o||{};const p={confirmed:!!o.confirmed,src:SRC.includes(o.src)?o.src:'strava'};for(const k of PF){if(k==='sex'){p.sex=o.sex==='d'?'d':'h';continue}let n=Number(o[k]);if(k==='bf'&&(!isFinite(n)||n<=0)){p.bf=0;continue}if(!isFinite(n)||n<=0)n=DEF[k];p[k]=Math.min(LIM[k][1],Math.max(LIM[k][0],n))}return p}
+const AIM=[['claude-haiku-5-5','Haiku 5.5 · el més econòmic'],['claude-sonnet-5-5','Sonnet 5.5 · equilibrat'],['claude-opus-5-5','Opus 5.5 · el més capaç']];
+const AIID=AIM.map(m=>m[0]);
+function cleanProf(o){o=o||{};const p={confirmed:!!o.confirmed,src:SRC.includes(o.src)?o.src:'strava',mImg:AIID.includes(o.mImg)?o.mImg:'claude-sonnet-5-5',mTxt:AIID.includes(o.mTxt)?o.mTxt:'claude-haiku-5-5'};for(const k of PF){if(k==='sex'){p.sex=o.sex==='d'?'d':'h';continue}let n=Number(o[k]);if(k==='bf'&&(!isFinite(n)||n<=0)){p.bf=0;continue}if(!isFinite(n)||n<=0)n=DEF[k];p[k]=Math.min(LIM[k][1],Math.max(LIM[k][0],n))}return p}
 function cleanW(list){return(Array.isArray(list)?list:[]).filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.d)).map(x=>({d:x.d,kg:num(x.kg),bf:num(x.bf)})).sort((a,b)=>a.d<b.d?-1:1)}
 function cleanDay(o){o=o||{};return{food:(Array.isArray(o.food)?o.food:[]).map(f=>({id:String(f.id||uid()),name:String(f.name||'Aliment').slice(0,120),kcal:num(f.kcal),p:num(f.p),c:num(f.c),g:num(f.g),meal:MID.includes(f.meal)?f.meal:'snk',th:typeof f.th==='string'&&f.th.length<30000&&THRE.test(f.th)?f.th:''})),manual:(Array.isArray(o.manual)?o.manual:[]).map(a=>({id:String(a.id||uid()),sp:String(a.sp||'run'),min:num(a.min),i:[0,1,2].includes(+a.i)?+a.i:1}))}}
 const str=(x,n)=>String(x==null?'':x).slice(0,n||200);
@@ -585,7 +595,8 @@ function renderConn(){
   $('pwSave').onclick=async()=>{const a=$('pwN1').value,b=$('pwN2').value;if(a.length<6){toast('Mínim 6 caràcters');return}if(a!==b){toast('Les contrasenyes no coincideixen');return}await setPassword(a);$('pwBox').hidden=true;toast('Contrasenya canviada')}};
   $('anthS').onclick=()=>{KEYS.anth=$('anth').value.trim();persist();toast(KEYS.anth?'Clau desada: ja pots fer fotos':'Clau esborrada');render()};
 }
-function fillProf(force){const a=document.activeElement;if(!force&&a&&a.closest&&a.closest('[data-v=ajustos]'))return;const p=prof();for(const k of PF)$('p_'+k).value=k==='bf'&&!p.bf?'':String(p[k])}
+function fillModels(){const p=prof();for(const[id,k]of[['m_img','mImg'],['m_txt','mTxt']]){const el=$(id);if(!el.options.length)el.innerHTML=AIM.map(m=>'<option value="'+m[0]+'">'+m[1]+'</option>').join('');if(document.activeElement!==el)el.value=p[k]}}
+function fillProf(force){fillModels();const a=document.activeElement;if(!force&&a&&a.closest&&a.closest('[data-v=ajustos]'))return;const p=prof();for(const k of PF)$('p_'+k).value=k==='bf'&&!p.bf?'':String(p[k])}
 function render(){
   $('dlab').textContent=S.sel===TODAY?'Avui, '+fmt(S.sel,{day:'numeric',month:'short'}):fmt(S.sel,{weekday:'long',day:'numeric',month:'short'});
   $('note').hidden=!S.note;$('note').textContent=S.note;
@@ -689,7 +700,7 @@ async function makePlan(){
   if(dtCtl)dtCtl.abort();dtCtl=new AbortController();
   bt.disabled=true;msg.className='msg';msg.innerHTML='<span class="spin"></span>Preparant la teva planificació… pot trigar un parell de minuts.';
   try{
-    const res=await askAI(prompt,null,{json:true,signal:dtCtl.signal,max:16000});
+    const res=await askAI(prompt,null,{json:true,signal:dtCtl.signal,max:16000,kind:'plan'});
     const doc=cleanPlanDoc({prefs:pr,plan:res,at:Date.now()});
     if(!doc.plan)throw{code:'invalid_json'};
     S.plan=doc;CALD=null;CALM=0;savePlan();msg.textContent='';render();window.scrollTo(0,0);
@@ -791,9 +802,10 @@ const aiReady=()=>!!sample||!!KEYS.anth;
 function shrink(file,max,q){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const s=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*s));c.height=Math.max(1,Math.round(im.naturalHeight*s));c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);const url=c.toDataURL('image/jpeg',q);c.toBlob(b=>b?res({blob:b,url}):rej(new Error('img')),'image/jpeg',q)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
 const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
 async function askAI(prompt,blob,o){o=o||{};
-  if(sample){const so={modelTier:blob?'default':(o.quick?'quick':'default')};if(blob)so.images=[blob];if(o.onText)so.onText=o.onText;if(o.signal)so.signal=o.signal;if(o.json)return sample.json(prompt,so);return(await sample(prompt,so)).text}
+  const pp=prof(),model=(blob||o.kind==='plan')?pp.mImg:pp.mTxt,tier=model.includes('haiku')?'quick':model.includes('opus')?'complex':'default';
+  if(sample){const so={model,modelTier:tier};if(blob)so.images=[blob];if(o.onText)so.onText=o.onText;if(o.signal)so.signal=o.signal;if(o.json)return sample.json(prompt,so);return(await sample(prompt,so)).text}
   if(KEYS.anth){const content=[];if(blob)content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await b64(blob)}});content.push({type:'text',text:prompt});
-    let r;try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:o.signal,headers:{'content-type':'application/json','x-api-key':KEYS.anth,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:KEYS.model||'claude-sonnet-5-5',max_tokens:o.max||1500,messages:[{role:'user',content}]})})}catch(e){throw{code:e&&e.name==='AbortError'?'cancelled':'net'}}
+    let r;try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:o.signal,headers:{'content-type':'application/json','x-api-key':KEYS.anth,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model,max_tokens:o.max||1500,messages:[{role:'user',content}]})})}catch(e){throw{code:e&&e.name==='AbortError'?'cancelled':'net'}}
     const j=await r.json().catch(()=>({}));if(!r.ok)throw{code:r.status===401?'badkey':'api',message:j.error&&j.error.message||('HTTP '+r.status)};
     const t=(j.content||[]).filter(x=>x.type==='text').map(x=>x.text).join('');if(o.onText&&t)o.onText({text:t});
     if(!o.json)return t;const m=t.match(/[\[{][\s\S]*[\]}]/);if(!m)throw{code:'invalid_json'};try{return JSON.parse(m[0])}catch(e){throw{code:'invalid_json'}}}
@@ -881,7 +893,7 @@ document.addEventListener('click',e=>{
   render();
 });
 $('wadd').onclick=()=>{const d=$('wd').value,kg=num($('wkg').value),bf=num($('wbf').value);if(!/^\d{4}-\d\d-\d\d$/.test(d)||(!kg&&!bf)){$('wkg').focus();return}S.weighins=cleanW(S.weighins.filter(x=>x.d!==d).concat([{d,kg:Math.min(kg,250),bf:Math.min(bf,60)}]));saveW();$('wkg').value='';$('wbf').value='';render();toast('Pesatge desat')};
-$('psave').onclick=()=>{const o={confirmed:true,src:prof().src};for(const k of PF)o[k]=k==='sex'?$('p_sex').value:($('p_'+k).value===''&&k==='bf'?0:Number($('p_'+k).value));S.profile=cleanProf(o);saveProf();fillProf(true);$('pmsg').textContent='Perfil desat.';render();setTimeout(()=>{$('pmsg').textContent=''},3000)};
+$('psave').onclick=()=>{const o={confirmed:true,src:prof().src,mImg:prof().mImg,mTxt:prof().mTxt};for(const k of PF)o[k]=k==='sex'?$('p_sex').value:($('p_'+k).value===''&&k==='bf'?0:Number($('p_'+k).value));S.profile=cleanProf(o);saveProf();fillProf(true);$('pmsg').textContent='Perfil desat.';render();setTimeout(()=>{$('pmsg').textContent=''},3000)};
 let sugCtl=null;
 $('fsug').onclick=async()=>{
   const c=calc(S.sel),el=$('sug'),bt=$('fsug');el.hidden=false;
@@ -903,6 +915,7 @@ $('dtPlan').addEventListener('click',e=>{
   const mo=e.target.closest('[data-more]');if(mo){moreSheet(mo.dataset.more);return}
 });
 document.addEventListener('click',e=>{const b=e.target.closest('[data-eatopt]');if(b)addOpt(b.dataset.eatopt)});
+for(const[id,k]of[['m_img','mImg'],['m_txt','mTxt']])$(id).addEventListener('change',e=>{S.profile=cleanProf(Object.assign({},prof(),{[k]:e.target.value}));saveProf();toast('Model desat')});
 const dump=()=>JSON.stringify({app:'dieta-esportista',v:1,profile:S.profile,weighins:S.weighins,days:S.days,plan:S.plan});
 $('exp').onclick=async()=>{try{await navigator.clipboard.writeText(dump());$('dmsg').textContent='Dades copiades. Enganxa-les a Importa a l\'altra versió.'}catch(e){$('impT').value=dump();$('impT').select();$('dmsg').textContent='Copia el text del quadre de sota.'}};
 $('dl').onclick=()=>{$('dl').href=URL.createObjectURL(new Blob([dump()],{type:'application/json'}))};
