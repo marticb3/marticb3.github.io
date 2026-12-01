@@ -133,6 +133,8 @@ code{background:var(--soft);padding:1px 5px;border-radius:6px;overflow-wrap:anyw
 .tabs .in{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:62px}
 .tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--mut);text-decoration:none;font-size:13px;font-weight:600}
 .tabs a[aria-current=page]{color:var(--red)}
+.btn{margin:0}
+label.fab{display:grid;place-items:center;cursor:pointer}
 .fab{justify-self:center;align-self:start;width:66px;height:66px;border-radius:50%;background:var(--red);border:4px solid var(--card);color:#fff;transform:translateY(-20px);box-shadow:0 6px 16px rgba(0,0,0,.22);padding:0}
 .fab svg.i{width:28px;height:28px}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:8}
@@ -192,6 +194,7 @@ body.locked .tabs,body.locked main,body.locked .top{visibility:hidden}
     <p id="lkMsg"></p>
     <form id="lkF" autocomplete="on">
       <input class="sr" id="lkUser" type="text" name="username" autocomplete="username" value="dieta-esportista" readonly tabindex="-1" aria-hidden="true">
+      <p id="lkWho" class="note" hidden style="margin:0 0 10px">Compte: <b id="lkWhoE"></b> · <button type="button" class="ghost" id="lkWhoC" style="min-height:32px;padding:0 10px;font-size:14px">Canvia</button></p>
       <div id="lkEW" hidden><label for="lkE">Correu</label><input id="lkE" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" style="margin-bottom:10px"></div>
       <label for="lkP">Contrasenya</label>
       <input id="lkP" name="password" type="password" autocomplete="current-password" required>
@@ -234,8 +237,8 @@ body.locked .tabs,body.locked main,body.locked .top{visibility:hidden}
 <section data-v="menjar">
   <h1>Menjar</h1>
   <div class="cta">
-    <button class="red big" id="camB"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Fes una foto</button>
-    <button class="ghost big" id="galB">Galeria</button>
+    <label class="btn red big" id="camB" for="cam" role="button" tabindex="0"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Fes una foto</label>
+    <label class="btn ghost big" id="galB" for="gal" role="button" tabindex="0">Galeria</label>
   </div>
   <div class="card">
     <label for="ftxt">O escriu què has menjat</label>
@@ -262,6 +265,7 @@ body.locked .tabs,body.locked main,body.locked .top{visibility:hidden}
   <div class="seg" id="srcSeg" role="group" aria-label="D'on venen els entrenaments"><button data-src="strava">Strava</button><button data-src="garmin">Garmin</button><button data-src="manual">Només a mà</button></div>
   <p class="note" id="stv"></p>
   <div class="row" style="margin:10px 0 14px"><button class="ghost" id="stsync">Actualitza</button><button class="ghost" id="gimp" hidden>Importa CSV de Garmin</button><input type="file" id="gfile" accept=".csv,text/csv" hidden></div>
+  <div class="card" id="srcHelp"></div>
   <div class="card"><div class="mh"><h3>Aquest dia</h3><b id="exTot"></b></div><ul class="list noth" id="acts"></ul><p class="note">Calories netes: les del rellotge ajustades per la fiabilitat, menys el que hauries cremat igualment en repòs.</p></div>
   <div class="card">
     <h3>Afegir entrenament a mà</h3>
@@ -272,7 +276,6 @@ body.locked .tabs,body.locked main,body.locked .top{visibility:hidden}
     </div>
     <button class="wide" id="aadd" style="margin-top:12px">Afegir</button>
   </div>
-  <div class="card" id="srcHelp"></div>
 </section>
 
 <section data-v="progres">
@@ -367,12 +370,12 @@ body.locked .tabs,body.locked main,body.locked .top{visibility:hidden}
 <nav class="tabs" aria-label="Pantalles"><div class="in">
   <a href="#avui" data-t="avui"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Avui</a>
   <a href="#menjar" data-t="menjar"><svg class="i" viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2.2 2-2.2 6.5 0 8v10"/></svg>Menjar</a>
-  <button class="fab" id="fab" aria-label="Fotografia el plat"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+  <label class="fab" id="fab" for="cam" role="button" tabindex="0" aria-label="Fotografia el plat"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></label>
   <a href="#dietista" data-t="dietista"><svg class="i" viewBox="0 0 24 24"><path d="M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M8.5 12h7M8.5 16h5"/></svg>Dietista</a>
   <a href="#progres" data-t="progres"><svg class="i" viewBox="0 0 24 24"><path d="M5 20V11M11 20V5M17 20v-7M3 20h18"/></svg>Progrés</a>
 </div></nav>
-<input type="file" id="cam" accept="image/*" capture="environment" hidden>
-<input type="file" id="gal" accept="image/*" hidden>
+<input type="file" id="cam" class="sr" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
+<input type="file" id="gal" class="sr" accept="image/*" tabindex="-1" aria-hidden="true">
 <div class="scrim" id="scrim" hidden></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Resultat de l'anàlisi" hidden><div class="grab"></div><div id="sheetB"></div></div>
 <div class="toast" id="toast" hidden><span id="tmsg"></span><button id="tundo">Desfés</button></div>
@@ -503,12 +506,12 @@ function renderActs(){
   $('exTot').textContent=nf(c.ex)+' kcal';
   $('stv').textContent=src==='manual'?'Només es compten els entrenaments que afegeixis a mà.':S.st;
   const loc=S.mode==='local';
-  $('stsync').hidden=src==='manual'||(loc&&src==='garmin');
+  $('stsync').hidden=src==='manual'||(loc&&src==='garmin')||(loc&&src==='strava'&&!KEYS.tok);
   $('stsync').textContent=needsAllow?'Dona permís':'Actualitza';
   $('gimp').hidden=!(loc&&src==='garmin');
   let h='';
-  if(src==='strava')h=loc?'<h3>Strava</h3><p class="note" style="margin-top:0">Connecta Strava a <a href="#ajustos">Ajustos</a> per portar les calories de cada activitat.</p>':'<h3>Strava</h3><p class="note" style="margin-top:0">Es llegeix amb el teu connector de Strava de claude.ai. Les calories surten de cada activitat.</p>';
-  if(src==='garmin')h=loc?'<h3>Garmin</h3><p class="note" style="margin-top:0">Garmin no deixa connectar webs personals directament. Exporta les activitats des de connect.garmin.com (Activitats, Totes les activitats, Exporta CSV) i importa el fitxer aquí. Si el teu Garmin ja s\'envia a Strava, tria Strava: així no es compta res dues vegades.</p>':'<h3>Garmin</h3><p class="note" style="margin-top:0">Es llegeix a través del connector athletedata de claude.ai. Primer connecta el rellotge a <a href="https://www.athletedata.health/dashboard/integrations" target="_blank" rel="noopener">athletedata.health</a> i activa-hi el pla. Si el Garmin ja s\'envia a Strava, tria Strava per no comptar res dues vegades.</p>';
+  if(src==='strava')h=loc?(KEYS.tok?'<h3>Strava</h3><p class="note" style="margin-top:0">Connectat. Les calories surten de cada activitat.</p>':'<h3>Connecta Strava</h3><ol class="note" style="padding-left:20px;margin-top:0"><li>A <a href="https://www.strava.com/settings/api" target="_blank" rel="noopener">strava.com/settings/api</a> crea una aplicació (nom: Dieta; web i «Authorization Callback Domain»: <code>'+esc(location.hostname||'marticb3.github.io')+'</code>).</li><li>Copia el Client ID i el Client Secret a Ajustos, Connexions.</li><li>Toca «Connecta Strava» i accepta. Només cal fer-ho un cop.</li></ol><a class="btn wide" href="#ajustos">Ves a Connexions</a>'):'<h3>Strava</h3><p class="note" style="margin-top:0">Es llegeix amb el teu connector de Strava de claude.ai. Les calories surten de cada activitat.</p>';
+  if(src==='garmin')h=loc?'<h3>Garmin</h3><p class="note" style="margin-top:0">La manera més fàcil: a l\'app Garmin Connect, ves a Més, Configuració, Aplicacions connectades, Strava, i connecta-la. Així tots els entrenos del rellotge arriben a Strava i aquí només has de triar Strava (sense comptar res dues vegades).</p><p class="note">Garmin no deixa connectar webs personals directament. Si no vols passar per Strava, exporta les activitats des de connect.garmin.com (Activitats, Totes les activitats, Exporta CSV) i importa el fitxer aquí.</p>':'<h3>Garmin</h3><p class="note" style="margin-top:0">La manera més fàcil: a l\'app Garmin Connect, ves a Més, Configuració, Aplicacions connectades, Strava, i connecta-la. Així tots els entrenos del rellotge arriben a Strava i aquí només has de triar Strava (sense comptar res dues vegades).</p><p class="note">També es pot llegir a través del connector athletedata de claude.ai. Primer connecta el rellotge a <a href="https://www.athletedata.health/dashboard/integrations" target="_blank" rel="noopener">athletedata.health</a> i activa-hi el pla. Si el Garmin ja s\'envia a Strava, tria Strava per no comptar res dues vegades.</p>';
   if(src==='manual')h='<h3>Només a mà</h3><p class="note" style="margin-top:0">Les calories s\'estimen amb valors MET segons esport, minuts, intensitat i el teu pes.</p>';
   $('srcHelp').innerHTML=h;
 }
@@ -748,7 +751,7 @@ function watchExt(){
 }
 
 /* ---------- activities: web version ---------- */
-async function stToken(body){const r=await fetch('https://www.strava.com/oauth/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({client_id:KEYS.stId,client_secret:KEYS.stSec},body))});const j=await r.json().catch(()=>({}));if(!r.ok||!j.access_token)throw new Error(j.message||('HTTP '+r.status));KEYS.tok={a:j.access_token,r:j.refresh_token,e:j.expires_at};persist();return KEYS.tok.a}
+async function stToken(body){let r;try{r=await fetch('https://www.strava.com/oauth/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({client_id:KEYS.stId,client_secret:KEYS.stSec},body))})}catch(e){throw new Error('el navegador no ha pogut parlar amb Strava')}const j=await r.json().catch(()=>({}));if(!r.ok||!j.access_token)throw new Error(j.message||('HTTP '+r.status));KEYS.tok={a:j.access_token,r:j.refresh_token,e:j.expires_at};persist();return KEYS.tok.a}
 async function stAccess(){const t=KEYS.tok;if(!t)throw new Error('noauth');if(t.e*1000>Date.now()+60000)return t.a;return stToken({grant_type:'refresh_token',refresh_token:t.r})}
 async function stGet(path){const a=await stAccess();const r=await fetch('https://www.strava.com/api/v3'+path,{headers:{Authorization:'Bearer '+a}});if(r.status===401){KEYS.tok=null;persist();throw new Error('noauth')}if(r.status===429)throw new Error('rate');if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 function extFromCache(){for(const s of['strava','garmin']){const by={};for(const v of Object.values(ACTS[s]))(by[v.d]=by[v.d]||[]).push(v);S.ext[s]=by}}
@@ -852,7 +855,11 @@ $('prev').onclick=()=>go(addD(S.sel,-1));
 $('next').onclick=()=>go(addD(S.sel,1));
 $('dlab').onclick=()=>go(TODAY);
 const pick=id=>{const el=$(id);el.value='';el.click()};
-$('fab').onclick=()=>pick('cam');$('camB').onclick=()=>pick('cam');$('galB').onclick=()=>pick('gal');
+function noAiSheet(){openSheet('<h3>Falta activar l\'anàlisi de fotos</h3><p class="msg">'+esc(aiErr({code:'no_ai'}))+'</p><div class="row"><a class="btn" href="#ajustos" id="goA">Ves a Ajustos</a><button class="ghost" id="shX">Tanca</button></div>');$('shX').onclick=closeSheet;$('goA').onclick=closeSheet}
+for(const[lb,inp]of[['fab','cam'],['camB','cam'],['galB','gal']]){const L=$(lb);
+  L.addEventListener('click',e=>{if(!aiReady()){e.preventDefault();noAiSheet();return}$(inp).value=''});
+  L.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();L.click()}})}
+if(window.claude)$('cam').removeAttribute('capture');
 for(const id of['cam','gal'])$(id).onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)analyze(f,'')};
 const txtGo=()=>{const t=$('ftxt').value.trim();if(!t){$('ftxt').focus();return}$('ftxt').value='';analyze(null,t)};
 $('fest').onclick=txtGo;$('ftxt').onkeydown=e=>{if(e.key==='Enter')txtGo()};
@@ -988,13 +995,15 @@ function loadScript(src){return new Promise((res,rej)=>{const t=document.createE
 function showLockFb(msg){
   document.body.classList.add('locked');$('lock').hidden=false;
   $('lkMsg').textContent=msg||'Inicia sessió per entrar a la teva app.';
-  $('lkEW').hidden=false;$('lkUser').disabled=true;$('lkP2W').hidden=true;$('lkGo').textContent='Inicia sessió';$('lkGo').disabled=!FB;
+  const remE=LS.get('dieta.email','');if(remE&&!$('lkE').value)$('lkE').value=remE;
+  $('lkEW').hidden=!!remE;$('lkWho').hidden=!remE;$('lkWhoE').textContent=remE;$('lkUser').disabled=true;$('lkP2W').hidden=true;$('lkGo').textContent='Inicia sessió';$('lkGo').disabled=!FB;
+  $('lkWhoC').onclick=()=>{$('lkWho').hidden=true;$('lkEW').hidden=false;$('lkE').value='';$('lkE').focus()};
   $('lkP').autocomplete='current-password';$('lkReset').hidden=false;$('lkResetBox').hidden=true;$('lkErr').textContent='';
   $('lkF').onsubmit=async e=>{e.preventDefault();const em=$('lkE').value.trim().toLowerCase(),pw=$('lkP').value,bt=$('lkGo');$('lkErr').textContent='';
     if(!FB){$('lkErr').textContent='L\'inici de sessió no s\'ha carregat. Recarrega la pàgina.';return}
     if(!(await emailOk(em))){$('lkErr').textContent='Aquest correu no té accés a l\'app.';return}
     bt.disabled=true;
-    try{await FB.auth.signInWithEmailAndPassword(em,pw);$('lkP').value=''}
+    try{await FB.auth.signInWithEmailAndPassword(em,pw);LS.set('dieta.email',em);$('lkP').value=''}
     catch(er){const c=er&&er.code||'';$('lkErr').textContent=c==='auth/too-many-requests'?'Massa intents. Espera uns minuts i torna-ho a provar.':c==='auth/network-request-failed'?'Sense connexió. Torna-ho a provar.':'Correu o contrasenya incorrectes.';bt.disabled=false}
   };
   $('lkReset').onclick=async()=>{const em=$('lkE').value.trim().toLowerCase();if(!FB)return;if(!(await emailOk(em))){$('lkErr').textContent='Escriu el teu correu a dalt i torna a tocar «He oblidat la contrasenya».';return}
@@ -1013,10 +1022,11 @@ async function bootFirebase(){
     const fs=firebase.firestore();fs.settings({ignoreUndefinedProperties:true});
     fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
     FB={auth:firebase.auth(),fs};
+    try{const PS=firebase.auth.Auth&&firebase.auth.Auth.Persistence;if(PS)await FB.auth.setPersistence(PS.LOCAL)}catch(e){}
   }catch(e){showLockFb('No s\'ha pogut carregar l\'inici de sessió. Comprova la connexió i recarrega la pàgina.');return}
   let started=false;
   FB.auth.onAuthStateChanged(async u=>{
-    if(u&&await emailOk(String(u.email||'').toLowerCase())){if(!started){started=true;startFb(u)}return}
+    if(u&&await emailOk(String(u.email||'').toLowerCase())){LS.set('dieta.email',String(u.email).toLowerCase());if(!started){started=true;startFb(u)}return}
     if(u){await FB.auth.signOut();return}
     if(started){location.reload();return}
     showLockFb();
