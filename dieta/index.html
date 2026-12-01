@@ -980,7 +980,7 @@ function bootDb(d,mode){
 }
 /* ---------- inici de sessió amb Firebase (versió web) ---------- */
 /* Enganxa aquí la configuració web del projecte de Firebase. Mentre sigui null, la web fa servir la contrasenya local. */
-const FB_CONFIG=null;
+const FB_CONFIG={apiKey:"AIzaSyB-76UQ6aA6hdsqh6tJZ2CDdr51ITCrpwk",authDomain:"dieta-c8b01.firebaseapp.com",projectId:"dieta-c8b01",storageBucket:"dieta-c8b01.firebasestorage.app",messagingSenderId:"429068937058",appId:"1:429068937058:web:5cb1697b53ec514e572e3b"};
 const FB_EMAIL_SHA='e66aa29e081d41fe0e569d0b60b578e69389ba9ce7dab747d4c86b4d792a1e1c';
 let FB=null,FBUSER=null;
 async function emailOk(em){try{const h=await crypto.subtle.digest('SHA-256',TE.encode(em));return[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')===FB_EMAIL_SHA}catch(e){return false}}
