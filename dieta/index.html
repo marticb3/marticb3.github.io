@@ -342,8 +342,9 @@ body.locked .tabs,body.locked main,body.locked .top{visibility:hidden}
     <p class="msg ok" id="pmsg"></p>
   </div>
   <div class="card">
-    <h3>Models de Claude</h3>
-    <p class="note" style="margin-top:0">Quin model analitza cada cosa. Si el teu pla no inclou el model triat, se'n fa servir un de semblant.</p>
+    <h3 id="mTitle">Models de Claude</h3>
+    <p class="note" style="margin-top:0" id="mNote">Quin model analitza cada cosa. Si el teu pla no inclou el model triat, se'n fa servir un de semblant.</p>
+    <div id="provW" hidden style="margin-top:10px"><label for="m_prov">Intel·ligència artificial de la web</label><select id="m_prov"><option value="gemini">Gemini, gratis (amb el teu Firebase)</option><option value="claude">Claude, amb clau d'API (de pagament)</option></select></div>
     <div class="grid2" style="margin-top:10px">
       <div><label for="m_img">Fotos i pla del dietista</label><select id="m_img"></select></div>
       <div><label for="m_txt">Text i suggeriments</label><select id="m_txt"></select></div>
@@ -424,7 +425,9 @@ let db=null,mcp=null,sample=null,undoFn=null,toastT=0,extUnsub=null,extKey='',ne
 
 const AIM=[['claude-haiku-5-5','Haiku 5.5 · el més econòmic'],['claude-sonnet-5-5','Sonnet 5.5 · equilibrat'],['claude-opus-5-5','Opus 5.5 · el més capaç']];
 const AIID=AIM.map(m=>m[0]);
-function cleanProf(o){o=o||{};const p={confirmed:!!o.confirmed,src:SRC.includes(o.src)?o.src:'strava',mImg:AIID.includes(o.mImg)?o.mImg:'claude-sonnet-5-5',mTxt:AIID.includes(o.mTxt)?o.mTxt:'claude-haiku-5-5'};for(const k of PF){if(k==='sex'){p.sex=o.sex==='d'?'d':'h';continue}let n=Number(o[k]);if(k==='bf'&&(!isFinite(n)||n<=0)){p.bf=0;continue}if(!isFinite(n)||n<=0)n=DEF[k];p[k]=Math.min(LIM[k][1],Math.max(LIM[k][0],n))}return p}
+const GEMM=[['gemini-4-hydrogen','Gemini 4 Hydrogen · el més capaç'],['gemini-3.8-flash','Gemini 3.8 Flash · equilibrat'],['gemini-3.5-flash-lite','Gemini 3.5 Flash-Lite · el més ràpid']];
+const GEMID=GEMM.map(m=>m[0]);
+function cleanProf(o){o=o||{};const p={confirmed:!!o.confirmed,src:SRC.includes(o.src)?o.src:'strava',mImg:AIID.includes(o.mImg)?o.mImg:'claude-sonnet-5-5',mTxt:AIID.includes(o.mTxt)?o.mTxt:'claude-haiku-5-5',aiProv:o.aiProv==='claude'?'claude':'gemini',gImg:GEMID.includes(o.gImg)?o.gImg:'gemini-4-hydrogen',gTxt:GEMID.includes(o.gTxt)?o.gTxt:'gemini-3.5-flash-lite'};for(const k of PF){if(k==='sex'){p.sex=o.sex==='d'?'d':'h';continue}let n=Number(o[k]);if(k==='bf'&&(!isFinite(n)||n<=0)){p.bf=0;continue}if(!isFinite(n)||n<=0)n=DEF[k];p[k]=Math.min(LIM[k][1],Math.max(LIM[k][0],n))}return p}
 function cleanW(list){return(Array.isArray(list)?list:[]).filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.d)).map(x=>({d:x.d,kg:num(x.kg),bf:num(x.bf)})).sort((a,b)=>a.d<b.d?-1:1)}
 function cleanDay(o){o=o||{};return{food:(Array.isArray(o.food)?o.food:[]).map(f=>({id:String(f.id||uid()),name:String(f.name||'Aliment').slice(0,120),kcal:num(f.kcal),p:num(f.p),c:num(f.c),g:num(f.g),meal:MID.includes(f.meal)?f.meal:'snk',th:typeof f.th==='string'&&f.th.length<30000&&THRE.test(f.th)?f.th:''})),manual:(Array.isArray(o.manual)?o.manual:[]).map(a=>({id:String(a.id||uid()),sp:String(a.sp||'run'),min:num(a.min),i:[0,1,2].includes(+a.i)?+a.i:1}))}}
 const str=(x,n)=>String(x==null?'':x).slice(0,n||200);
@@ -584,7 +587,7 @@ function renderConn(){
   '<ol class="note" style="padding-left:20px"><li>Crea una aplicació a <a href="https://www.strava.com/settings/api" target="_blank" rel="noopener">strava.com/settings/api</a>. A «Authorization Callback Domain» posa <code>'+host+'</code>.</li><li>Copia aquí el Client ID i el Client Secret.</li></ol>'+
   '<div class="grid2"><div><label for="stId">Client ID</label><input id="stId" inputmode="numeric" value="'+esc(KEYS.stId||'')+'"></div><div><label for="stSec">Client Secret</label><input id="stSec" type="password" value="'+esc(KEYS.stSec||'')+'"></div></div><button class="wide" id="stOn" style="margin-top:10px">Connecta Strava</button>')+
   '<h3 style="margin-top:18px">Fotos del menjar '+(KEYS.anth?'<span class="ok">· activades</span>':'')+'</h3>'+
-  '<p class="note" style="margin-top:0">Fora de claude.ai, l\'anàlisi de fotos fa servir la teva clau d\'API d\'Anthropic (<a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>). Cada foto té un cost petit a la teva factura de l\'API.</p>'+
+  (S.store==='fb'?'<p class="note" style="margin-top:0">Per defecte la web fa servir Gemini gratis (Ajustos, Models). Si prefereixes Claude, posa aquí la teva clau d\'API.</p>':'')+'<p class="note" style="margin-top:0">Amb Claude, l\'anàlisi de fotos fa servir la teva clau d\'API d\'Anthropic (<a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>). Cada foto té un cost petit a la teva factura de l\'API.</p>'+
   '<div class="inrow"><input id="anth" type="password" placeholder="sk-ant-…" value="'+esc(KEYS.anth||'')+'"><button id="anthS">Desa</button></div>'+
   '<p class="note">Instal·la-la com una app: al mòbil, menú del navegador, «Afegeix a la pantalla d\'inici».</p>';
   const on=$('stOn');if(on)on.onclick=async()=>{KEYS.stId=$('stId').value.trim();KEYS.stSec=$('stSec').value.trim();if(!/^\d+$/.test(KEYS.stId)||!KEYS.stSec){toast('Falten el Client ID o el Secret');return}await sealAll();location.href='https://www.strava.com/oauth/authorize?client_id='+encodeURIComponent(KEYS.stId)+'&redirect_uri='+encodeURIComponent(location.origin+location.pathname)+'&response_type=code&approval_prompt=auto&scope=read,activity:read_all&state=strava'};
@@ -595,13 +598,19 @@ function renderConn(){
   $('pwSave').onclick=async()=>{const a=$('pwN1').value,b=$('pwN2').value;if(a.length<6){toast('Mínim 6 caràcters');return}if(a!==b){toast('Les contrasenyes no coincideixen');return}await setPassword(a);$('pwBox').hidden=true;toast('Contrasenya canviada')}};
   $('anthS').onclick=()=>{KEYS.anth=$('anth').value.trim();persist();toast(KEYS.anth?'Clau desada: ja pots fer fotos':'Clau esborrada');render()};
 }
-function fillModels(){const p=prof();for(const[id,k]of[['m_img','mImg'],['m_txt','mTxt']]){const el=$(id);if(!el.options.length)el.innerHTML=AIM.map(m=>'<option value="'+m[0]+'">'+m[1]+'</option>').join('');if(document.activeElement!==el)el.value=p[k]}}
+const useGem=()=>S.mode==='local'&&S.store==='fb'&&prof().aiProv==='gemini'&&!sample;
+function fillModels(){const p=prof(),web=S.mode==='local'&&!sample,g=useGem(),L=g?GEMM:AIM,K=g?['gImg','gTxt']:['mImg','mTxt'];
+  $('provW').hidden=!(web&&S.store==='fb');if(document.activeElement!==$('m_prov'))$('m_prov').value=p.aiProv;
+  $('mTitle').textContent=g?'Models de Gemini':'Models de Claude';
+  $('mNote').textContent=g?'Gemini gratis a través del teu Firebase (Firebase AI Logic). Al nivell gratuït, Google pot fer servir el contingut per millorar els seus productes.':web?'Fan servir la teva clau d\'API d\'Anthropic, que es paga a part.':'Fan servir l\'ús del teu pla de Claude. Si no inclou el model triat, se\'n fa servir un de semblant.';
+  [['m_img',K[0]],['m_txt',K[1]]].forEach(([id,k])=>{const el=$(id),want=L.map(m=>m[0]).join();if(el.dataset.l!==want){el.innerHTML=L.map(m=>'<option value="'+m[0]+'">'+m[1]+'</option>').join('');el.dataset.l=want}if(document.activeElement!==el)el.value=p[k]})}
 function fillProf(force){fillModels();const a=document.activeElement;if(!force&&a&&a.closest&&a.closest('[data-v=ajustos]'))return;const p=prof();for(const k of PF)$('p_'+k).value=k==='bf'&&!p.bf?'':String(p[k])}
 function render(){
   $('dlab').textContent=S.sel===TODAY?'Avui, '+fmt(S.sel,{day:'numeric',month:'short'}):fmt(S.sel,{weekday:'long',day:'numeric',month:'short'});
   $('note').hidden=!S.note;$('note').textContent=S.note;
   renderToday();drawTrack();renderFood();renderActs();renderWeek();renderProg();drawW();renderDiet();
   if(document.activeElement===document.body||!document.activeElement||!document.activeElement.closest('#conn'))renderConn();
+  fillModels();
   $('dataNote').textContent=S.store==='fb'?'Les dades es desen al teu compte i es sincronitzen entre dispositius. Per portar-les a claude.ai o des d\'allà, copia-les i importa-les a l\'altra versió.':S.mode==='local'?'Les dades es desen en aquest navegador. Per passar-les a un altre dispositiu o a claude.ai, copia-les aquí i importa-les allà.':'Les dades es desen al teu compte de claude.ai. Pots copiar-les per portar-les a la versió web.';
   $('dl').hidden=S.mode!=='local';
 }
@@ -798,12 +807,18 @@ function importGarmin(text){
 }
 
 /* ---------- AI ---------- */
-const aiReady=()=>!!sample||!!KEYS.anth;
+const aiReady=()=>!!sample||useGem()||!!KEYS.anth;
 function shrink(file,max,q){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const s=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*s));c.height=Math.max(1,Math.round(im.naturalHeight*s));c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);const url=c.toDataURL('image/jpeg',q);c.toBlob(b=>b?res({blob:b,url}):rej(new Error('img')),'image/jpeg',q)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
 const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
 async function askAI(prompt,blob,o){o=o||{};
   const pp=prof(),model=(blob||o.kind==='plan')?pp.mImg:pp.mTxt,tier=model.includes('haiku')?'quick':model.includes('opus')?'complex':'default';
   if(sample){const so={model,modelTier:tier};if(blob)so.images=[blob];if(o.onText)so.onText=o.onText;if(o.signal)so.signal=o.signal;if(o.json)return sample.json(prompt,so);return(await sample(prompt,so)).text}
+  if(useGem()){const G=await gemini(),gm=(blob||o.kind==='plan')?pp.gImg:pp.gTxt;
+    const mdl=G.m.getGenerativeModel(G.ai,Object.assign({model:gm},o.json?{generationConfig:{responseMimeType:'application/json'}}:{}));
+    const parts=[prompt];if(blob)parts.push({inlineData:{data:await b64(blob),mimeType:'image/jpeg'}});
+    let t;try{const r=await mdl.generateContent(parts);t=r.response.text()}catch(e){throw{code:'gem',message:String(e&&e.message||e).slice(0,200)}}
+    if(o.signal&&o.signal.aborted)throw{code:'cancelled'};if(o.onText&&t)o.onText({text:t});
+    if(!o.json)return t;const mm=t.match(/[\[{][\s\S]*[\]}]/);if(!mm)throw{code:'invalid_json'};try{return JSON.parse(mm[0])}catch(e){throw{code:'invalid_json'}}}
   if(KEYS.anth){const content=[];if(blob)content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await b64(blob)}});content.push({type:'text',text:prompt});
     let r;try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:o.signal,headers:{'content-type':'application/json','x-api-key':KEYS.anth,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model,max_tokens:o.max||1500,messages:[{role:'user',content}]})})}catch(e){throw{code:e&&e.name==='AbortError'?'cancelled':'net'}}
     const j=await r.json().catch(()=>({}));if(!r.ok)throw{code:r.status===401?'badkey':'api',message:j.error&&j.error.message||('HTTP '+r.status)};
@@ -813,7 +828,7 @@ async function askAI(prompt,blob,o){o=o||{};
 }
 function aiErr(e){const c=e&&e.code;
   if(['not_granted','sampling_disabled','not_declared','capability_disabled'].includes(c))return'Claude no té permís en aquesta app. Fes servir l\'entrada manual.';
-  return({no_ai:'Per analitzar fotos des d\'aquesta web, afegeix la teva clau d\'API d\'Anthropic a Ajustos, Connexions.',badkey:'La clau d\'API no és vàlida. Revisa-la a Ajustos.',api:'L\'API ha respost amb un error: '+(e&&e.message||''),net:'Sense connexió. Torna-ho a provar.',rate_limited:'Massa peticions seguides: espera una mica.',session_expired:'Torna a iniciar sessió a claude.ai.',image_rejected:'No puc llegir aquesta imatge: prova una altra foto.',images_unavailable:'Aquí no es poden enviar fotos: descriu el plat amb text.',invalid_json:'No he entès la resposta. Torna-ho a provar.',refused:'No puc analitzar això. Prova una altra foto o descripció.',cancelled:''})[c]??'No s\'ha pogut analitzar ara mateix. Torna-ho a provar.';
+  return({no_ai:S.store==='fb'?'Tria Gemini (gratis) a Ajustos, Models, o afegeix una clau d\'API d\'Anthropic a Connexions.':'Per analitzar fotos des d\'aquesta web, afegeix la teva clau d\'API d\'Anthropic a Ajustos, Connexions.',gem_load:'No s\'ha pogut carregar Gemini. Comprova la connexió i recarrega.',gem:'Gemini ha donat un error. Revisa que tinguis activat Firebase AI Logic (Gemini Developer API). Detall: '+(e&&e.message||''),badkey:'La clau d\'API no és vàlida. Revisa-la a Ajustos.',api:'L\'API ha respost amb un error: '+(e&&e.message||''),net:'Sense connexió. Torna-ho a provar.',rate_limited:'Massa peticions seguides: espera una mica.',session_expired:'Torna a iniciar sessió a claude.ai.',image_rejected:'No puc llegir aquesta imatge: prova una altra foto.',images_unavailable:'Aquí no es poden enviar fotos: descriu el plat amb text.',invalid_json:'No he entès la resposta. Torna-ho a provar.',refused:'No puc analitzar això. Prova una altra foto o descripció.',cancelled:''})[c]??'No s\'ha pogut analitzar ara mateix. Torna-ho a provar.';
 }
 const PROMPT=(txt,img)=>'Ets dietista-nutricionista esportiu. '+(img?'Analitza la foto d\'aquest àpat: identifica cada aliment i estima\'n els grams a partir de la mida del plat, els coberts i altres referències visibles. Compte amb l\'oli, les salses i les begudes, que solen passar desapercebuts. ':'Analitza aquest àpat descrit per un esportista adult. Si no hi ha quantitats, suposa racions normals a Catalunya. ')+(txt?'Què diu l\'usuari: «'+txt+'». ':'')+'Calcula les calories i els macronutrients de cada aliment. Respon només amb JSON així: {"items":[{"nom":"Arròs blanc","grams":180,"kcal":234,"p":4,"c":51,"g":1}],"confianca":"alta","nota":"frase curta sobre què pot variar"}. p, c i g són grams de proteïna, carbohidrats i greix; confianca és alta, mitjana o baixa; noms curts en català. Si no és menjar, retorna items buit i explica-ho a nota.';
 
@@ -893,7 +908,7 @@ document.addEventListener('click',e=>{
   render();
 });
 $('wadd').onclick=()=>{const d=$('wd').value,kg=num($('wkg').value),bf=num($('wbf').value);if(!/^\d{4}-\d\d-\d\d$/.test(d)||(!kg&&!bf)){$('wkg').focus();return}S.weighins=cleanW(S.weighins.filter(x=>x.d!==d).concat([{d,kg:Math.min(kg,250),bf:Math.min(bf,60)}]));saveW();$('wkg').value='';$('wbf').value='';render();toast('Pesatge desat')};
-$('psave').onclick=()=>{const o={confirmed:true,src:prof().src,mImg:prof().mImg,mTxt:prof().mTxt};for(const k of PF)o[k]=k==='sex'?$('p_sex').value:($('p_'+k).value===''&&k==='bf'?0:Number($('p_'+k).value));S.profile=cleanProf(o);saveProf();fillProf(true);$('pmsg').textContent='Perfil desat.';render();setTimeout(()=>{$('pmsg').textContent=''},3000)};
+$('psave').onclick=()=>{const pv=prof(),o={confirmed:true,src:pv.src,mImg:pv.mImg,mTxt:pv.mTxt,aiProv:pv.aiProv,gImg:pv.gImg,gTxt:pv.gTxt};for(const k of PF)o[k]=k==='sex'?$('p_sex').value:($('p_'+k).value===''&&k==='bf'?0:Number($('p_'+k).value));S.profile=cleanProf(o);saveProf();fillProf(true);$('pmsg').textContent='Perfil desat.';render();setTimeout(()=>{$('pmsg').textContent=''},3000)};
 let sugCtl=null;
 $('fsug').onclick=async()=>{
   const c=calc(S.sel),el=$('sug'),bt=$('fsug');el.hidden=false;
@@ -915,7 +930,8 @@ $('dtPlan').addEventListener('click',e=>{
   const mo=e.target.closest('[data-more]');if(mo){moreSheet(mo.dataset.more);return}
 });
 document.addEventListener('click',e=>{const b=e.target.closest('[data-eatopt]');if(b)addOpt(b.dataset.eatopt)});
-for(const[id,k]of[['m_img','mImg'],['m_txt','mTxt']])$(id).addEventListener('change',e=>{S.profile=cleanProf(Object.assign({},prof(),{[k]:e.target.value}));saveProf();toast('Model desat')});
+for(const[id,i]of[['m_img',0],['m_txt',1]])$(id).addEventListener('change',e=>{const k=(useGem()?['gImg','gTxt']:['mImg','mTxt'])[i];S.profile=cleanProf(Object.assign({},prof(),{[k]:e.target.value}));saveProf();toast('Model desat')});
+$('m_prov').addEventListener('change',e=>{S.profile=cleanProf(Object.assign({},prof(),{aiProv:e.target.value}));saveProf();render();toast(e.target.value==='gemini'?'Ara fa servir Gemini gratis':'Ara fa servir Claude amb la teva clau')});
 const dump=()=>JSON.stringify({app:'dieta-esportista',v:1,profile:S.profile,weighins:S.weighins,days:S.days,plan:S.plan});
 $('exp').onclick=async()=>{try{await navigator.clipboard.writeText(dump());$('dmsg').textContent='Dades copiades. Enganxa-les a Importa a l\'altra versió.'}catch(e){$('impT').value=dump();$('impT').select();$('dmsg').textContent='Copia el text del quadre de sota.'}};
 $('dl').onclick=()=>{$('dl').href=URL.createObjectURL(new Blob([dump()],{type:'application/json'}))};
@@ -1001,6 +1017,13 @@ function bootDb(d,mode){
 /* ---------- inici de sessió amb Firebase (versió web) ---------- */
 /* Enganxa aquí la configuració web del projecte de Firebase. Mentre sigui null, la web fa servir la contrasenya local. */
 const FB_CONFIG={apiKey:"AIzaSyB-76UQ6aA6hdsqh6tJZ2CDdr51ITCrpwk",authDomain:"dieta-c8b01.firebaseapp.com",projectId:"dieta-c8b01",storageBucket:"dieta-c8b01.firebasestorage.app",messagingSenderId:"429068937058",appId:"1:429068937058:web:5cb1697b53ec514e572e3b"};
+/* reCAPTCHA v3 (App Check) per protegir l'ús de Gemini. Opcional: enganxa aquí la clau del lloc quan la tinguis. */
+const RECAPTCHA_SITE_KEY=null;
+let GEMP=null;
+function gemini(){if(GEMP)return GEMP;GEMP=(async()=>{let last;for(const v of['12.0.0','11.10.0']){try{const base='https://www.gstatic.com/firebasejs/'+v+'/';const A=await import(base+'firebase-app.js');const M=await import(base+'firebase-ai.js');
+    let app;try{app=A.getApp('ai')}catch(e){app=A.initializeApp(FB_CONFIG,'ai')}
+    if(RECAPTCHA_SITE_KEY){const C=await import(base+'firebase-app-check.js');C.initializeAppCheck(app,{provider:new C.ReCaptchaV3Provider(RECAPTCHA_SITE_KEY),isTokenAutoRefreshEnabled:true})}
+    return{ai:M.getAI(app,{backend:new M.GoogleAIBackend()}),m:M}}catch(e){last=e}}GEMP=null;throw{code:'gem_load',message:String(last)}})();return GEMP}
 const FB_EMAIL_SHA='e66aa29e081d41fe0e569d0b60b578e69389ba9ce7dab747d4c86b4d792a1e1c';
 let FB=null,FBUSER=null;
 async function emailOk(em){try{const h=await crypto.subtle.digest('SHA-256',TE.encode(em));return[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')===FB_EMAIL_SHA}catch(e){return false}}
