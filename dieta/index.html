@@ -191,7 +191,8 @@ body.locked .tabs,body.locked main,body.locked .top{visibility:hidden}
     <h1>Dieta d'esportista</h1>
     <p id="lkMsg"></p>
     <form id="lkF" autocomplete="on">
-      <input class="sr" type="text" name="username" autocomplete="username" value="dieta-esportista" readonly tabindex="-1" aria-hidden="true">
+      <input class="sr" id="lkUser" type="text" name="username" autocomplete="username" value="dieta-esportista" readonly tabindex="-1" aria-hidden="true">
+      <div id="lkEW" hidden><label for="lkE">Correu</label><input id="lkE" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" style="margin-bottom:10px"></div>
       <label for="lkP">Contrasenya</label>
       <input id="lkP" name="password" type="password" autocomplete="current-password" required>
       <div id="lkP2W" hidden><label for="lkP2" style="margin-top:10px">Repeteix-la</label><input id="lkP2" type="password" autocomplete="new-password"></div>
@@ -560,11 +561,11 @@ function renderConn(){
   const el=$('conn');
   if(S.mode!=='local'){el.innerHTML='<h3>Privacitat</h3><p class="note" style="margin-top:0">Aquesta versió és privada: només hi pots entrar tu, amb el teu compte de claude.ai.</p><h3 style="margin-top:14px">Connexions</h3><p class="note" style="margin-top:0">Aquí l\'app fa servir el teu compte de claude.ai: Strava amb el teu connector, Garmin amb athletedata i les fotos les analitza Claude. No cal cap clau.</p>';return}
   const host=esc(location.hostname||'marticb3.github.io'),con=!!KEYS.tok;
-  el.innerHTML='<h3>Seguretat</h3><p class="note" style="margin-top:0">L\'app està protegida amb contrasenya. Les teves dades i les claus es guarden xifrades en aquest navegador.</p>'+
+  el.innerHTML=(S.store==='fb'?'<h3>Sessió</h3><p class="note" style="margin-top:0">Has entrat com a '+esc(FBUSER&&FBUSER.email||'')+'. Les dades es desen al teu compte i es sincronitzen entre el mòbil i l\'ordinador.</p><div class="row"><button class="ghost" id="fbOut">Tanca la sessió</button><button class="ghost" id="fbPw">Canvia la contrasenya</button></div>':'<h3>Seguretat</h3><p class="note" style="margin-top:0">L\'app està protegida amb contrasenya. Les teves dades i les claus es guarden xifrades en aquest navegador.</p>'+
   '<div class="row"><button class="ghost" id="lkNow">Bloqueja ara</button><button class="ghost" id="pwShow">Canvia la contrasenya</button></div>'+
-  '<div id="pwBox" hidden><div class="grid2" style="margin-top:10px"><div><label for="pwN1">Contrasenya nova</label><input id="pwN1" type="password" autocomplete="new-password"></div><div><label for="pwN2">Repeteix-la</label><input id="pwN2" type="password" autocomplete="new-password"></div></div><button class="wide" id="pwSave" style="margin-top:10px">Desa la contrasenya nova</button></div>'+
+  '<div id="pwBox" hidden><div class="grid2" style="margin-top:10px"><div><label for="pwN1">Contrasenya nova</label><input id="pwN1" type="password" autocomplete="new-password"></div><div><label for="pwN2">Repeteix-la</label><input id="pwN2" type="password" autocomplete="new-password"></div></div><button class="wide" id="pwSave" style="margin-top:10px">Desa la contrasenya nova</button></div>')+
   '<h3 style="margin-top:18px">Connexions</h3>'+
-  '<p class="note" style="margin-top:0">Les claus es desen només en aquest navegador, xifrades.</p>'+
+  '<p class="note" style="margin-top:0">'+(S.store==='fb'?'Les claus es desen al teu compte, protegides.':'Les claus es desen només en aquest navegador, xifrades.')+'</p>'+
   '<h3 style="margin-top:14px">Strava '+(con?'<span class="ok">· connectat</span>':'')+'</h3>'+
   (con?'<div class="row"><button class="ghost" id="stOff">Desconnecta</button></div>':
   '<ol class="note" style="padding-left:20px"><li>Crea una aplicació a <a href="https://www.strava.com/settings/api" target="_blank" rel="noopener">strava.com/settings/api</a>. A «Authorization Callback Domain» posa <code>'+host+'</code>.</li><li>Copia aquí el Client ID i el Client Secret.</li></ol>'+
@@ -575,9 +576,10 @@ function renderConn(){
   '<p class="note">Instal·la-la com una app: al mòbil, menú del navegador, «Afegeix a la pantalla d\'inici».</p>';
   const on=$('stOn');if(on)on.onclick=async()=>{KEYS.stId=$('stId').value.trim();KEYS.stSec=$('stSec').value.trim();if(!/^\d+$/.test(KEYS.stId)||!KEYS.stSec){toast('Falten el Client ID o el Secret');return}await sealAll();location.href='https://www.strava.com/oauth/authorize?client_id='+encodeURIComponent(KEYS.stId)+'&redirect_uri='+encodeURIComponent(location.origin+location.pathname)+'&response_type=code&approval_prompt=auto&scope=read,activity:read_all&state=strava'};
   const off=$('stOff');if(off)off.onclick=()=>{KEYS.tok=null;persist();S.st='Strava desconnectat.';render()};
-  $('lkNow').onclick=lockNow;
+  if($('fbOut')){$('fbOut').onclick=()=>FB.auth.signOut();$('fbPw').onclick=async()=>{try{await FB.auth.sendPasswordResetEmail(FBUSER.email);toast('T\'he enviat un correu per canviar-la')}catch(e){toast('No s\'ha pogut enviar el correu')}}}
+  if($('lkNow')){$('lkNow').onclick=lockNow;
   $('pwShow').onclick=()=>{$('pwBox').hidden=!$('pwBox').hidden;if(!$('pwBox').hidden)$('pwN1').focus()};
-  $('pwSave').onclick=async()=>{const a=$('pwN1').value,b=$('pwN2').value;if(a.length<6){toast('Mínim 6 caràcters');return}if(a!==b){toast('Les contrasenyes no coincideixen');return}await setPassword(a);$('pwBox').hidden=true;toast('Contrasenya canviada')};
+  $('pwSave').onclick=async()=>{const a=$('pwN1').value,b=$('pwN2').value;if(a.length<6){toast('Mínim 6 caràcters');return}if(a!==b){toast('Les contrasenyes no coincideixen');return}await setPassword(a);$('pwBox').hidden=true;toast('Contrasenya canviada')}};
   $('anthS').onclick=()=>{KEYS.anth=$('anth').value.trim();persist();toast(KEYS.anth?'Clau desada: ja pots fer fotos':'Clau esborrada');render()};
 }
 function fillProf(force){const a=document.activeElement;if(!force&&a&&a.closest&&a.closest('[data-v=ajustos]'))return;const p=prof();for(const k of PF)$('p_'+k).value=k==='bf'&&!p.bf?'':String(p[k])}
@@ -586,7 +588,7 @@ function render(){
   $('note').hidden=!S.note;$('note').textContent=S.note;
   renderToday();drawTrack();renderFood();renderActs();renderWeek();renderProg();drawW();renderDiet();
   if(document.activeElement===document.body||!document.activeElement||!document.activeElement.closest('#conn'))renderConn();
-  $('dataNote').textContent=S.mode==='local'?'Les dades es desen en aquest navegador. Per passar-les a un altre dispositiu o a claude.ai, copia-les aquí i importa-les allà.':'Les dades es desen al teu compte de claude.ai. Pots copiar-les per portar-les a la versió web.';
+  $('dataNote').textContent=S.store==='fb'?'Les dades es desen al teu compte i es sincronitzen entre dispositius. Per portar-les a claude.ai o des d\'allà, copia-les i importa-les a l\'altra versió.':S.mode==='local'?'Les dades es desen en aquest navegador. Per passar-les a un altre dispositiu o a claude.ai, copia-les aquí i importa-les allà.':'Les dades es desen al teu compte de claude.ai. Pots copiar-les per portar-les a la versió web.';
   $('dl').hidden=S.mode!=='local';
 }
 
@@ -706,8 +708,8 @@ addEventListener('hashchange',show);
 const Q={};
 function put(path,data){Q[path]=(Q[path]||Promise.resolve()).then(()=>db.doc(path).set(data)).catch(e=>{S.note=e&&e.code==='quota_exceeded'?'L\'espai de dades és ple: esborra dies antics.':'No s\'ha pogut desar l\'últim canvi. Torna-ho a provar.';render()})}
 let sealT=0;
-function persist(){if(S.mode!=='local'||!VKEY)return;clearTimeout(sealT);sealT=setTimeout(sealAll,250)}
-async function sealAll(){clearTimeout(sealT);sealT=0;if(!VKEY)return;try{const iv=crypto.getRandomValues(new Uint8Array(12));const pt=TE.encode(JSON.stringify({data:{profile:S.profile,weighins:S.weighins,days:S.days,plan:S.plan},keys:KEYS,acts:ACTS}));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},VKEY,pt);if(!LS.set('dieta.vault',{v:1,salt:VSALT,iv:b64e(iv),ct:b64e(ct)})){S.note='El navegador no deixa desar més dades (memòria plena o mode privat).';render()}}catch(e){S.note='No s\'han pogut desar les dades.';render()}}
+function persist(){if(S.store==='fb'?!db:(S.mode!=='local'||!VKEY))return;clearTimeout(sealT);sealT=setTimeout(sealAll,300)}
+async function sealAll(){clearTimeout(sealT);sealT=0;if(S.store==='fb'){if(!db)return;return Promise.all([db.doc('config/keys').set(Object.assign({},KEYS)),db.doc('config/acts').set(ACTS)]).catch(()=>{S.note='No s\'han pogut desar les connexions.';render()})}if(!VKEY)return;try{const iv=crypto.getRandomValues(new Uint8Array(12));const pt=TE.encode(JSON.stringify({data:{profile:S.profile,weighins:S.weighins,days:S.days,plan:S.plan},keys:KEYS,acts:ACTS}));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},VKEY,pt);if(!LS.set('dieta.vault',{v:1,salt:VSALT,iv:b64e(iv),ct:b64e(ct)})){S.note='El navegador no deixa desar més dades (memòria plena o mode privat).';render()}}catch(e){S.note='No s\'han pogut desar les dades.';render()}}
 addEventListener('pagehide',()=>{if(sealT)sealAll()});
 function saveDay(d){const D=day(d);if(db)put('days/'+d,{food:D.food,manual:D.manual});else persist()}
 function saveW(){if(db)put('config/weighins',{list:S.weighins});else persist()}
@@ -924,7 +926,7 @@ function loadPayload(P){P=P||{};const L=P.data||{};
   KEYS=P.keys&&typeof P.keys==='object'?P.keys:{};const A=P.acts&&typeof P.acts==='object'?P.acts:{};ACTS={strava:A.strava||{},garmin:A.garmin||{},synced:A.synced||{}};}
 function showLock(mode,msg){
   document.body.classList.add('locked');$('lock').hidden=false;
-  const cr=mode==='create';
+  const cr=mode==='create';$('lkEW').hidden=true;$('lkUser').disabled=false;
   $('lkMsg').textContent=msg||(cr?'Crea una contrasenya perquè només tu puguis obrir l\'app en aquest dispositiu. Les dades es guardaran xifrades.':'Introdueix la teva contrasenya.');
   $('lkP2W').hidden=!cr;$('lkGo').textContent=cr?'Crea la contrasenya i entra':'Entra';
   $('lkP').autocomplete=cr?'new-password':'current-password';$('lkReset').hidden=cr;$('lkErr').textContent='';
@@ -944,13 +946,15 @@ function showLock(mode,msg){
 }
 function unlocked(){
   $('lock').hidden=true;document.body.classList.remove('locked');
-  extFromCache();
+  extFromCache();stravaCallback();
+  fillProf(true);render();
+}
+function stravaCallback(){
   const qs=new URLSearchParams(location.search);
   if(qs.get('state')==='strava'){history.replaceState(null,'',location.pathname+(location.hash||'#entrenos'));
     if(qs.get('code')){S.st='Connectant Strava…';stToken({code:qs.get('code'),grant_type:'authorization_code'}).then(()=>{S.st='Strava connectat.';syncStravaLocal(true)}).catch(e=>{S.st='No s\'ha pogut connectar Strava: '+e.message;render()})}
     else S.st='Has cancel·lat la connexió amb Strava.'}
   else watchExt();
-  fillProf(true);render();
 }
 async function bootLocal(){
   S.mode='local';
@@ -962,8 +966,8 @@ async function bootLocal(){
   if(sk){try{const key=await crypto.subtle.importKey('raw',b64d(sk),{name:'AES-GCM'},true,['encrypt','decrypt']);const P=await openVault(key,V);if(P){VKEY=key;VSALT=V.salt;loadPayload(P);unlocked();return}}catch(e){}SS.del('dieta.sk')}
   showLock('login');
 }
-function bootDb(d){
-  S.mode='db';db=d;
+function bootDb(d,mode){
+  S.mode=mode||'db';db=d;
   const tm=setTimeout(()=>{S.note='Encara no puc carregar les teves dades; potser no estan al dia.';render()},10000);
   const ok=sn=>{if(sn&&sn.metadata&&!sn.metadata.fromCache){clearTimeout(tm);if(S.note.startsWith('Encara'))S.note=''}};
   const bad=()=>{clearTimeout(tm);S.note='No s\'han pogut carregar les dades desades.';render()};
@@ -974,9 +978,63 @@ function bootDb(d){
   d.collection('days').onSnapshot(sn=>{ok(sn);const o={};for(const x of sn.docs)o[x.id]=cleanDay(x.data());S.days=o;render()},bad);
   fillProf(true);render();
 }
+/* ---------- inici de sessió amb Firebase (versió web) ---------- */
+/* Enganxa aquí la configuració web del projecte de Firebase. Mentre sigui null, la web fa servir la contrasenya local. */
+const FB_CONFIG=null;
+const FB_EMAIL_SHA='e66aa29e081d41fe0e569d0b60b578e69389ba9ce7dab747d4c86b4d792a1e1c';
+let FB=null,FBUSER=null;
+async function emailOk(em){try{const h=await crypto.subtle.digest('SHA-256',TE.encode(em));return[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')===FB_EMAIL_SHA}catch(e){return false}}
+function loadScript(src){return new Promise((res,rej)=>{const t=document.createElement('script');t.src=src;t.onload=res;t.onerror=()=>rej(new Error(src));document.head.appendChild(t)})}
+function showLockFb(msg){
+  document.body.classList.add('locked');$('lock').hidden=false;
+  $('lkMsg').textContent=msg||'Inicia sessió per entrar a la teva app.';
+  $('lkEW').hidden=false;$('lkUser').disabled=true;$('lkP2W').hidden=true;$('lkGo').textContent='Inicia sessió';$('lkGo').disabled=!FB;
+  $('lkP').autocomplete='current-password';$('lkReset').hidden=false;$('lkResetBox').hidden=true;$('lkErr').textContent='';
+  $('lkF').onsubmit=async e=>{e.preventDefault();const em=$('lkE').value.trim().toLowerCase(),pw=$('lkP').value,bt=$('lkGo');$('lkErr').textContent='';
+    if(!FB){$('lkErr').textContent='L\'inici de sessió no s\'ha carregat. Recarrega la pàgina.';return}
+    if(!(await emailOk(em))){$('lkErr').textContent='Aquest correu no té accés a l\'app.';return}
+    bt.disabled=true;
+    try{await FB.auth.signInWithEmailAndPassword(em,pw);$('lkP').value=''}
+    catch(er){const c=er&&er.code||'';$('lkErr').textContent=c==='auth/too-many-requests'?'Massa intents. Espera uns minuts i torna-ho a provar.':c==='auth/network-request-failed'?'Sense connexió. Torna-ho a provar.':'Correu o contrasenya incorrectes.';bt.disabled=false}
+  };
+  $('lkReset').onclick=async()=>{const em=$('lkE').value.trim().toLowerCase();if(!FB)return;if(!(await emailOk(em))){$('lkErr').textContent='Escriu el teu correu a dalt i torna a tocar «He oblidat la contrasenya».';return}
+    try{await FB.auth.sendPasswordResetEmail(em);$('lkErr').textContent='';$('lkMsg').textContent='T\'he enviat un correu per triar una contrasenya nova.'}catch(er){$('lkErr').textContent='No s\'ha pogut enviar el correu. Torna-ho a provar.'}};
+  setTimeout(()=>{($('lkE').value?$('lkP'):$('lkE')).focus()},50);
+}
+async function bootFirebase(){
+  S.mode='local';S.store='fb';
+  if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+  showLockFb('Carregant…');
+  try{
+    const u='https://www.gstatic.com/firebasejs/10.14.1/';
+    await loadScript(u+'firebase-app-compat.js');
+    await Promise.all([loadScript(u+'firebase-auth-compat.js'),loadScript(u+'firebase-firestore-compat.js')]);
+    firebase.initializeApp(FB_CONFIG);
+    const fs=firebase.firestore();fs.settings({ignoreUndefinedProperties:true});
+    fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+    FB={auth:firebase.auth(),fs};
+  }catch(e){showLockFb('No s\'ha pogut carregar l\'inici de sessió. Comprova la connexió i recarrega la pàgina.');return}
+  let started=false;
+  FB.auth.onAuthStateChanged(async u=>{
+    if(u&&await emailOk(String(u.email||'').toLowerCase())){if(!started){started=true;startFb(u)}return}
+    if(u){await FB.auth.signOut();return}
+    if(started){location.reload();return}
+    showLockFb();
+  });
+}
+function startFb(u){
+  FBUSER=u;const base='users/'+u.uid+'/';
+  const d={doc:p=>FB.fs.doc(base+p),collection:p=>FB.fs.collection(base+p)};
+  $('lock').hidden=true;document.body.classList.remove('locked');
+  bootDb(d,'local');
+  let firstK=true;
+  d.doc('config/keys').onSnapshot(sn=>{if(sn.metadata&&sn.metadata.hasPendingWrites)return;KEYS=sn.exists?Object.assign({},sn.data()):{};if(firstK){firstK=false;stravaCallback()}render()},()=>{});
+  d.doc('config/acts').onSnapshot(sn=>{if(stBusy||(sn.metadata&&sn.metadata.hasPendingWrites))return;const A=(sn.exists&&sn.data())||{};ACTS={strava:Object.assign({},A.strava),garmin:Object.assign({},A.garmin),synced:Object.assign({},A.synced)};extFromCache();render()},()=>{});
+}
+
 show();
 const hasClaude=!!(window.claude&&window.claude.use);
-if(!hasClaude)bootLocal();
+if(!hasClaude){if(FB_CONFIG)bootFirebase();else bootLocal()}
 else{
   const use=n=>Promise.resolve(window.claude.use(n)).catch(()=>null);
   use('sample').then(s=>{sample=s;render()});
