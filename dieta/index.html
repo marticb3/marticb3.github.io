@@ -172,10 +172,36 @@ code{background:var(--soft);padding:1px 5px;border-radius:6px;overflow-wrap:anyw
 .ib2{min-width:44px;padding:0;background:transparent;color:var(--ink);border:0;font-size:24px}
 .ib2:hover{background:var(--soft)}
 [hidden]{display:none!important}
+.lock{position:fixed;inset:0;z-index:30;background:var(--red);display:grid;place-items:center;padding:max(20px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));overflow:auto}
+.lk{width:100%;max-width:400px;background:var(--card);border-radius:24px;padding:28px 22px;box-shadow:0 20px 50px rgba(0,0,0,.25);text-align:center}
+.lk img{border-radius:20px;display:block;margin:0 auto 8px}
+.lk h1{margin:6px 0 6px}
+.lk form{text-align:left;margin-top:16px}
+.lk #lkMsg{color:var(--mut);margin:0}
+.sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+body.locked{overflow:hidden}
+body.locked .tabs,body.locked main,body.locked .top{visibility:hidden}
 @media(max-width:380px){.pill .n{font-size:20px}.stat b{font-size:26px}h1{font-size:30px}}
 </style>
 </head>
 <body>
+<div class="lock" id="lock" hidden>
+  <div class="lk">
+    <img src="icon-192.png" alt="" width="84" height="84">
+    <h1>Dieta d'esportista</h1>
+    <p id="lkMsg"></p>
+    <form id="lkF" autocomplete="on">
+      <input class="sr" type="text" name="username" autocomplete="username" value="dieta-esportista" readonly tabindex="-1" aria-hidden="true">
+      <label for="lkP">Contrasenya</label>
+      <input id="lkP" name="password" type="password" autocomplete="current-password" required>
+      <div id="lkP2W" hidden><label for="lkP2" style="margin-top:10px">Repeteix-la</label><input id="lkP2" type="password" autocomplete="new-password"></div>
+      <button class="red wide big" id="lkGo" style="margin-top:14px">Entra</button>
+    </form>
+    <p class="msg err" id="lkErr"></p>
+    <button class="ghost wide" id="lkReset" style="margin-top:6px;border:0">He oblidat la contrasenya</button>
+    <div id="lkResetBox" hidden><p class="note">No es pot recuperar: les dades estan xifrades amb la contrasenya. Pots esborrar les dades d'aquest navegador i començar de nou (la versió de claude.ai no es toca).</p><div class="row"><button class="ghost" id="lkResetNo">Cancel·la</button><button class="red" id="lkResetOk" style="flex:1">Esborra-ho i comença de nou</button></div></div>
+  </div>
+</div>
 <header class="top"><div class="in">
   <button class="ib" id="prev" aria-label="Dia anterior">‹</button>
   <button class="dl" id="dlab" title="Torna a avui">Avui</button>
@@ -378,8 +404,8 @@ const INT=['suau','moderada','forta'];
 const THRE=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
 
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
-let KEYS=LS.get('dieta.keys',{});
-let ACTS=LS.get('dieta.acts',null)||{};ACTS.strava=ACTS.strava||{};ACTS.garmin=ACTS.garmin||{};ACTS.synced=ACTS.synced||{};
+let KEYS={};
+let ACTS={strava:{},garmin:{},synced:{}};
 
 const S={profile:null,weighins:[],days:{},plan:{prefs:{meals:4,train:'tarda',cook:'normal',no:'',yes:'',esm:'',days:null},plan:null,at:0,old:false},ext:{strava:{},garmin:{}},sel:TODAY,st:'',note:'',mode:'boot'};
 let db=null,mcp=null,sample=null,undoFn=null,toastT=0,extUnsub=null,extKey='',needsAllow=false,PEND=null,FQ=[];
@@ -532,10 +558,13 @@ function drawW(){
 }
 function renderConn(){
   const el=$('conn');
-  if(S.mode!=='local'){el.innerHTML='<h3>Connexions</h3><p class="note" style="margin-top:0">Aquí l\'app fa servir el teu compte de claude.ai: Strava amb el teu connector, Garmin amb athletedata i les fotos les analitza Claude. No cal cap clau.</p>';return}
+  if(S.mode!=='local'){el.innerHTML='<h3>Privacitat</h3><p class="note" style="margin-top:0">Aquesta versió és privada: només hi pots entrar tu, amb el teu compte de claude.ai.</p><h3 style="margin-top:14px">Connexions</h3><p class="note" style="margin-top:0">Aquí l\'app fa servir el teu compte de claude.ai: Strava amb el teu connector, Garmin amb athletedata i les fotos les analitza Claude. No cal cap clau.</p>';return}
   const host=esc(location.hostname||'marticb3.github.io'),con=!!KEYS.tok;
-  el.innerHTML='<h3>Connexions</h3>'+
-  '<p class="note" style="margin-top:0">Les claus es desen només en aquest navegador.</p>'+
+  el.innerHTML='<h3>Seguretat</h3><p class="note" style="margin-top:0">L\'app està protegida amb contrasenya. Les teves dades i les claus es guarden xifrades en aquest navegador.</p>'+
+  '<div class="row"><button class="ghost" id="lkNow">Bloqueja ara</button><button class="ghost" id="pwShow">Canvia la contrasenya</button></div>'+
+  '<div id="pwBox" hidden><div class="grid2" style="margin-top:10px"><div><label for="pwN1">Contrasenya nova</label><input id="pwN1" type="password" autocomplete="new-password"></div><div><label for="pwN2">Repeteix-la</label><input id="pwN2" type="password" autocomplete="new-password"></div></div><button class="wide" id="pwSave" style="margin-top:10px">Desa la contrasenya nova</button></div>'+
+  '<h3 style="margin-top:18px">Connexions</h3>'+
+  '<p class="note" style="margin-top:0">Les claus es desen només en aquest navegador, xifrades.</p>'+
   '<h3 style="margin-top:14px">Strava '+(con?'<span class="ok">· connectat</span>':'')+'</h3>'+
   (con?'<div class="row"><button class="ghost" id="stOff">Desconnecta</button></div>':
   '<ol class="note" style="padding-left:20px"><li>Crea una aplicació a <a href="https://www.strava.com/settings/api" target="_blank" rel="noopener">strava.com/settings/api</a>. A «Authorization Callback Domain» posa <code>'+host+'</code>.</li><li>Copia aquí el Client ID i el Client Secret.</li></ol>'+
@@ -544,9 +573,12 @@ function renderConn(){
   '<p class="note" style="margin-top:0">Fora de claude.ai, l\'anàlisi de fotos fa servir la teva clau d\'API d\'Anthropic (<a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>). Cada foto té un cost petit a la teva factura de l\'API.</p>'+
   '<div class="inrow"><input id="anth" type="password" placeholder="sk-ant-…" value="'+esc(KEYS.anth||'')+'"><button id="anthS">Desa</button></div>'+
   '<p class="note">Instal·la-la com una app: al mòbil, menú del navegador, «Afegeix a la pantalla d\'inici».</p>';
-  const on=$('stOn');if(on)on.onclick=()=>{KEYS.stId=$('stId').value.trim();KEYS.stSec=$('stSec').value.trim();LS.set('dieta.keys',KEYS);if(!/^\d+$/.test(KEYS.stId)||!KEYS.stSec){toast('Falten el Client ID o el Secret');return}location.href='https://www.strava.com/oauth/authorize?client_id='+encodeURIComponent(KEYS.stId)+'&redirect_uri='+encodeURIComponent(location.origin+location.pathname)+'&response_type=code&approval_prompt=auto&scope=read,activity:read_all&state=strava'};
-  const off=$('stOff');if(off)off.onclick=()=>{KEYS.tok=null;LS.set('dieta.keys',KEYS);S.st='Strava desconnectat.';render()};
-  $('anthS').onclick=()=>{KEYS.anth=$('anth').value.trim();LS.set('dieta.keys',KEYS);toast(KEYS.anth?'Clau desada: ja pots fer fotos':'Clau esborrada');render()};
+  const on=$('stOn');if(on)on.onclick=async()=>{KEYS.stId=$('stId').value.trim();KEYS.stSec=$('stSec').value.trim();if(!/^\d+$/.test(KEYS.stId)||!KEYS.stSec){toast('Falten el Client ID o el Secret');return}await sealAll();location.href='https://www.strava.com/oauth/authorize?client_id='+encodeURIComponent(KEYS.stId)+'&redirect_uri='+encodeURIComponent(location.origin+location.pathname)+'&response_type=code&approval_prompt=auto&scope=read,activity:read_all&state=strava'};
+  const off=$('stOff');if(off)off.onclick=()=>{KEYS.tok=null;persist();S.st='Strava desconnectat.';render()};
+  $('lkNow').onclick=lockNow;
+  $('pwShow').onclick=()=>{$('pwBox').hidden=!$('pwBox').hidden;if(!$('pwBox').hidden)$('pwN1').focus()};
+  $('pwSave').onclick=async()=>{const a=$('pwN1').value,b=$('pwN2').value;if(a.length<6){toast('Mínim 6 caràcters');return}if(a!==b){toast('Les contrasenyes no coincideixen');return}await setPassword(a);$('pwBox').hidden=true;toast('Contrasenya canviada')};
+  $('anthS').onclick=()=>{KEYS.anth=$('anth').value.trim();persist();toast(KEYS.anth?'Clau desada: ja pots fer fotos':'Clau esborrada');render()};
 }
 function fillProf(force){const a=document.activeElement;if(!force&&a&&a.closest&&a.closest('[data-v=ajustos]'))return;const p=prof();for(const k of PF)$('p_'+k).value=k==='bf'&&!p.bf?'':String(p[k])}
 function render(){
@@ -673,7 +705,10 @@ addEventListener('hashchange',show);
 /* ---------- saving ---------- */
 const Q={};
 function put(path,data){Q[path]=(Q[path]||Promise.resolve()).then(()=>db.doc(path).set(data)).catch(e=>{S.note=e&&e.code==='quota_exceeded'?'L\'espai de dades és ple: esborra dies antics.':'No s\'ha pogut desar l\'últim canvi. Torna-ho a provar.';render()})}
-function persist(){if(S.mode==='local'&&!LS.set('dieta.v1',{profile:S.profile,weighins:S.weighins,days:S.days,plan:S.plan})){S.note='El navegador no deixa desar més dades (memòria plena o mode privat).'}}
+let sealT=0;
+function persist(){if(S.mode!=='local'||!VKEY)return;clearTimeout(sealT);sealT=setTimeout(sealAll,250)}
+async function sealAll(){clearTimeout(sealT);sealT=0;if(!VKEY)return;try{const iv=crypto.getRandomValues(new Uint8Array(12));const pt=TE.encode(JSON.stringify({data:{profile:S.profile,weighins:S.weighins,days:S.days,plan:S.plan},keys:KEYS,acts:ACTS}));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},VKEY,pt);if(!LS.set('dieta.vault',{v:1,salt:VSALT,iv:b64e(iv),ct:b64e(ct)})){S.note='El navegador no deixa desar més dades (memòria plena o mode privat).';render()}}catch(e){S.note='No s\'han pogut desar les dades.';render()}}
+addEventListener('pagehide',()=>{if(sealT)sealAll()});
 function saveDay(d){const D=day(d);if(db)put('days/'+d,{food:D.food,manual:D.manual});else persist()}
 function saveW(){if(db)put('config/weighins',{list:S.weighins});else persist()}
 function saveProf(){if(db)put('config/profile',S.profile);else persist()}
@@ -711,9 +746,9 @@ function watchExt(){
 }
 
 /* ---------- activities: web version ---------- */
-async function stToken(body){const r=await fetch('https://www.strava.com/oauth/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({client_id:KEYS.stId,client_secret:KEYS.stSec},body))});const j=await r.json().catch(()=>({}));if(!r.ok||!j.access_token)throw new Error(j.message||('HTTP '+r.status));KEYS.tok={a:j.access_token,r:j.refresh_token,e:j.expires_at};LS.set('dieta.keys',KEYS);return KEYS.tok.a}
+async function stToken(body){const r=await fetch('https://www.strava.com/oauth/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({client_id:KEYS.stId,client_secret:KEYS.stSec},body))});const j=await r.json().catch(()=>({}));if(!r.ok||!j.access_token)throw new Error(j.message||('HTTP '+r.status));KEYS.tok={a:j.access_token,r:j.refresh_token,e:j.expires_at};persist();return KEYS.tok.a}
 async function stAccess(){const t=KEYS.tok;if(!t)throw new Error('noauth');if(t.e*1000>Date.now()+60000)return t.a;return stToken({grant_type:'refresh_token',refresh_token:t.r})}
-async function stGet(path){const a=await stAccess();const r=await fetch('https://www.strava.com/api/v3'+path,{headers:{Authorization:'Bearer '+a}});if(r.status===401){KEYS.tok=null;LS.set('dieta.keys',KEYS);throw new Error('noauth')}if(r.status===429)throw new Error('rate');if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+async function stGet(path){const a=await stAccess();const r=await fetch('https://www.strava.com/api/v3'+path,{headers:{Authorization:'Bearer '+a}});if(r.status===401){KEYS.tok=null;persist();throw new Error('noauth')}if(r.status===429)throw new Error('rate');if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 function extFromCache(){for(const s of['strava','garmin']){const by={};for(const v of Object.values(ACTS[s]))(by[v.d]=by[v.d]||[]).push(v);S.ext[s]=by}}
 let stBusy=false;
 async function syncStravaLocal(force){
@@ -727,9 +762,9 @@ async function syncStravaLocal(force){
     for(const x of list){const id=String(x.id),old=ACTS.strava[id];ids.add(id);ACTS.strava[id]={id,d:String(x.start_date_local||'').slice(0,10),name:String(x.name||'Activitat').slice(0,80),type:String(x.sport_type||x.type||''),min:num(x.moving_time)/60,kcal:old?old.kcal:0,det:old?old.det:false}}
     for(const[id,v]of Object.entries(ACTS.strava))if(v.d>=a&&v.d<=b&&!ids.has(id))delete ACTS.strava[id];
     for(const id of ids){const v=ACTS.strava[id];if(v.det)continue;try{const det=await stGet('/activities/'+id);v.kcal=num(det.calories);v.det=true}catch(e){if(e.message==='rate'||e.message==='noauth')throw e}}
-    ACTS.synced[k]=Date.now();LS.set('dieta.acts',ACTS);extFromCache();
+    ACTS.synced[k]=Date.now();persist();extFromCache();
     S.st='Strava: '+list.length+' activitats en 7 dies · '+hm(new Date());
-  }catch(e){S.st=e.message==='noauth'?'La connexió amb Strava ha caducat: torna a connectar-la a Ajustos.':e.message==='rate'?'Strava limita les peticions: torna-ho a provar d\'aquí a 15 minuts.':'No s\'ha pogut llegir Strava ('+e.message+').';LS.set('dieta.acts',ACTS);extFromCache()}
+  }catch(e){S.st=e.message==='noauth'?'La connexió amb Strava ha caducat: torna a connectar-la a Ajustos.':e.message==='rate'?'Strava limita les peticions: torna-ho a provar d\'aquí a 15 minuts.':'No s\'ha pogut llegir Strava ('+e.message+').';persist();extFromCache()}
   finally{stBusy=false;render()}
 }
 function parseCSV(t){const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}else if(ch==='"')q=true;else if(ch===','){row.push(f);f=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=ch}if(f||row.length){row.push(f);rows.push(row)}return rows}
@@ -743,7 +778,7 @@ function importGarmin(text){
     const cs=String(r[iC]||'').trim();const kc=/^\d+[.,]\d{1,2}$/.test(cs)?parseFloat(cs.replace(',','.')):num(cs.replace(/[^\d]/g,''));
     let sec=0;for(const x of String(r[iM]||'').split(':'))sec=sec*60+(parseFloat(x)||0);
     const id='g'+d+(r[iD]||'').slice(10)+'_'+sec;ACTS.garmin[id]={id,d,name:String(r[iT]||'Activitat').slice(0,80),type:String(iA>=0?r[iA]:''),min:sec/60,kcal:kc,det:true};n++}
-  LS.set('dieta.acts',ACTS);extFromCache();return n;
+  persist();extFromCache();return n;
 }
 
 /* ---------- AI ---------- */
@@ -874,18 +909,58 @@ const roT=new ResizeObserver(()=>drawTrack());roT.observe($('trs'));
 const roW=new ResizeObserver(()=>drawW());roW.observe($('wcs'));
 
 /* ---------- boot ---------- */
-function bootLocal(){
-  S.mode='local';
-  const L=LS.get('dieta.v1',null);
-  if(L){S.profile=L.profile?cleanProf(L.profile):null;S.plan=cleanPlanDoc(L.plan);S.weighins=cleanW(L.weighins);const o={};for(const[d,v]of Object.entries(L.days||{}))if(/^\d{4}-\d\d-\d\d$/.test(d))o[d]=cleanDay(v);S.days=o}
+const TE=new TextEncoder(),TD=new TextDecoder();
+const b64e=buf=>{const u=new Uint8Array(buf);let t='';for(let i=0;i<u.length;i+=32768)t+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(t)};
+const b64d=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+let VKEY=null,VSALT='';
+const SS={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
+async function deriveKey(pw,salt){const base=await crypto.subtle.importKey('raw',TE.encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['encrypt','decrypt'])}
+async function openVault(key,V){try{const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(V.iv)},key,b64d(V.ct));return JSON.parse(TD.decode(pt))}catch(e){return null}}
+async function keepSession(){try{SS.set('dieta.sk',b64e(await crypto.subtle.exportKey('raw',VKEY)))}catch(e){}}
+async function setPassword(pw){const salt=crypto.getRandomValues(new Uint8Array(16));VKEY=await deriveKey(pw,salt);VSALT=b64e(salt);await sealAll();await keepSession()}
+function lockNow(){SS.del('dieta.sk');location.reload()}
+function loadPayload(P){P=P||{};const L=P.data||{};
+  S.profile=L.profile?cleanProf(L.profile):null;S.plan=cleanPlanDoc(L.plan);S.weighins=cleanW(L.weighins);const o={};for(const[d,v]of Object.entries(L.days||{}))if(/^\d{4}-\d\d-\d\d$/.test(d))o[d]=cleanDay(v);S.days=o;
+  KEYS=P.keys&&typeof P.keys==='object'?P.keys:{};const A=P.acts&&typeof P.acts==='object'?P.acts:{};ACTS={strava:A.strava||{},garmin:A.garmin||{},synced:A.synced||{}};}
+function showLock(mode,msg){
+  document.body.classList.add('locked');$('lock').hidden=false;
+  const cr=mode==='create';
+  $('lkMsg').textContent=msg||(cr?'Crea una contrasenya perquè només tu puguis obrir l\'app en aquest dispositiu. Les dades es guardaran xifrades.':'Introdueix la teva contrasenya.');
+  $('lkP2W').hidden=!cr;$('lkGo').textContent=cr?'Crea la contrasenya i entra':'Entra';
+  $('lkP').autocomplete=cr?'new-password':'current-password';$('lkReset').hidden=cr;$('lkErr').textContent='';
+  $('lkF').onsubmit=async e=>{e.preventDefault();const pw=$('lkP').value,bt=$('lkGo');$('lkErr').textContent='';
+    if(cr){if(pw.length<6){$('lkErr').textContent='Ha de tenir com a mínim 6 caràcters.';return}if(pw!==$('lkP2').value){$('lkErr').textContent='Les dues contrasenyes no coincideixen.';return}}
+    bt.disabled=true;
+    try{
+      if(cr){loadPayload({data:LS.get('dieta.v1',{}),keys:LS.get('dieta.keys',{}),acts:LS.get('dieta.acts',{})});await setPassword(pw);try{for(const k of['dieta.v1','dieta.keys','dieta.acts'])localStorage.removeItem(k)}catch(e){}}
+      else{const V=LS.get('dieta.vault',null);const key=await deriveKey(pw,b64d(V.salt));const P=await openVault(key,V);if(!P){$('lkErr').textContent='Contrasenya incorrecta.';bt.disabled=false;$('lkP').select();return}VKEY=key;VSALT=V.salt;loadPayload(P);await keepSession()}
+      $('lkP').value='';$('lkP2').value='';unlocked();
+    }catch(e){$('lkErr').textContent='No s\'ha pogut obrir. Torna-ho a provar.';bt.disabled=false}
+  };
+  $('lkReset').onclick=()=>{$('lkResetBox').hidden=false};
+  $('lkResetNo').onclick=()=>{$('lkResetBox').hidden=true};
+  $('lkResetOk').onclick=()=>{try{for(const k of['dieta.vault','dieta.v1','dieta.keys','dieta.acts'])localStorage.removeItem(k)}catch(e){}SS.del('dieta.sk');location.reload()};
+  setTimeout(()=>$('lkP').focus(),50);
+}
+function unlocked(){
+  $('lock').hidden=true;document.body.classList.remove('locked');
   extFromCache();
   const qs=new URLSearchParams(location.search);
   if(qs.get('state')==='strava'){history.replaceState(null,'',location.pathname+(location.hash||'#entrenos'));
     if(qs.get('code')){S.st='Connectant Strava…';stToken({code:qs.get('code'),grant_type:'authorization_code'}).then(()=>{S.st='Strava connectat.';syncStravaLocal(true)}).catch(e=>{S.st='No s\'ha pogut connectar Strava: '+e.message;render()})}
     else S.st='Has cancel·lat la connexió amb Strava.'}
   else watchExt();
-  if('serviceWorker'in navigator&&location.protocol==='https:'&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
   fillProf(true);render();
+}
+async function bootLocal(){
+  S.mode='local';
+  if('serviceWorker'in navigator&&location.protocol==='https:'&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if(!(window.crypto&&crypto.subtle)){S.note='Aquest navegador no permet xifrar les dades: obre l\'app per https.';loadPayload({data:LS.get('dieta.v1',{}),keys:LS.get('dieta.keys',{}),acts:LS.get('dieta.acts',{})});unlocked();return}
+  const V=LS.get('dieta.vault',null);
+  if(!V){showLock('create');return}
+  const sk=SS.get('dieta.sk');
+  if(sk){try{const key=await crypto.subtle.importKey('raw',b64d(sk),{name:'AES-GCM'},true,['encrypt','decrypt']);const P=await openVault(key,V);if(P){VKEY=key;VSALT=V.salt;loadPayload(P);unlocked();return}}catch(e){}SS.del('dieta.sk')}
+  showLock('login');
 }
 function bootDb(d){
   S.mode='db';db=d;
