@@ -445,7 +445,7 @@ function cleanPlanDoc(o){o=o||{};const pl=o.plan;let plan=null;
 const prof=()=>S.profile||cleanProf(DEF);
 const day=d=>S.days[d]||(S.days[d]={food:[],manual:[]});
 function bodyAt(d){const p=prof();let w=p.weight,bf=p.bf;for(const x of S.weighins){if(x.d<=d){if(x.kg)w=x.kg;if(x.bf)bf=x.bf}}return{w,bf}}
-const mealNow=()=>{const h=new Date().getHours()+new Date().getMinutes()/60;return h<5?'snk':h<11?'esm':h<16.5?'din':h<19.5?'ber':h<23.5?'sop':'snk'};
+const mealNow=()=>{const h=new Date().getHours()+new Date().getMinutes()/60;return h<5?'snk':h<11.5?'esm':h<16.5?'din':h<19.5?'ber':'sop'};
 
 function actsOf(d,w){
   const src=prof().src,ext=src==='manual'?[]:(S.ext[src][d]||[]);
@@ -915,25 +915,30 @@ const MORDER=['esm','din','ber','sop'];
 function nextMeal(c){
   const pr=S.plan.prefs||{},n=[3,4,5].includes(+pr.meals)?+pr.meals:4,slots=n===3?['esm','din','sop']:['esm','din','ber','sop'];
   const done=new Set(c.food.map(f=>f.meal));
-  let last=-1;slots.forEach((m,i)=>{if(done.has(m))last=i});
-  let idx=last+1;
-  if(S.sel===TODAY){const now=slots.indexOf(mealNow());if(now>idx)idx=now}
-  if(idx>=slots.length)return{meal:'snk',slots,left:['snk'],late:true};
-  return{meal:slots[idx],slots,left:slots.slice(idx),late:false};
+  let from=0;
+  if(S.sel===TODAY){const now=mealNow();if(now==='snk')return{none:true,slots,done,night:true};const o=MORDER.indexOf(now);from=slots.findIndex(m=>MORDER.indexOf(m)>=o);if(from<0)from=slots.length}
+  for(let i=from;i<slots.length;i++)if(!done.has(slots[i]))return{meal:slots[i],slots,left:slots.slice(i).filter(m=>!done.has(m)),done};
+  return{none:true,slots,done};
 }
 function slotTarget(c,nm){
   const pr=S.plan.prefs||{},n=[3,4,5].includes(+pr.meals)?+pr.meals:4,sp=SPLIT[n]||SPLIT[4];
   const rem={k:c.target-c.eat.k,p:c.prot-c.eat.p,c:c.carb-c.eat.c,g:c.fat-c.eat.g};
-  if(nm.late)return{k:Math.max(0,Math.min(250,rem.k)),p:Math.max(0,Math.min(30,rem.p)),c:Math.max(0,Math.min(20,rem.c)),g:Math.max(0,Math.min(10,rem.g)),rem};
-  const w=nm.left.reduce((s,m)=>s+(sp[m]||0),0)||1,f=(sp[nm.meal]||.25)/w;
-  return{k:Math.max(0,rem.k*f),p:Math.max(0,rem.p*f),c:Math.max(0,rem.c*f),g:Math.max(0,rem.g*f),rem};
+  const w=nm.left.reduce((s,m)=>s+(sp[m]||0),0)||1,sh=sp[nm.meal]||.25,f=sh/w,cap=(v,day)=>Math.max(0,Math.min(v*f,day*sh*1.25));
+  return{k:cap(rem.k,c.target),p:cap(rem.p,c.prot),c:cap(rem.c,c.carb),g:cap(rem.g,c.fat),rem};
 }
 const sugCard=(o,i)=>'<div class="card pm" style="margin-bottom:10px"><div class="mh"><h3>'+esc(o.nom)+'</h3><b>'+nf(o.kcal)+' kcal</b></div><ul>'+o.plats.map(x=>'<li>'+esc(x.nom)+(x.q?' <span class="q">'+esc(x.q)+'</span>':'')+'</li>').join('')+'</ul>'+(o.why?'<p class="note" style="margin:0 0 8px">'+esc(o.why)+'</p>':'')+'<div class="ft"><span>'+macro(o)+'</span><button class="ghost" data-sugeat="'+i+'">Ho he menjat</button></div></div>';
 async function suggest(fresh){
   const c=calc(S.sel),el=$('sug'),bt=$('fsug');el.hidden=false;
   if(!aiReady()){el.textContent=aiErr({code:'no_ai'});return}
-  const nm=nextMeal(c),t=slotTarget(c,nm),pr=S.plan.prefs||{},r=x=>Math.round(x);
-  const mName=nm.late?'un resopó lleuger':mealName(nm.meal).toLowerCase();
+  const nm=nextMeal(c);
+  if(nm.none){SUG=null;const rem=c.target-c.eat.k,did=nm.slots.filter(m=>nm.done.has(m)).map(m=>mealName(m).toLowerCase());
+    el.innerHTML='<h3>'+(nm.night?'Ara toca descansar':'Ja has fet els àpats d\'avui')+'</h3><p class="msg" style="margin:0">'+esc(did.length?'Tens apuntat: '+did.join(', ')+'. ':'')+(rem>0?'Et queden '+nf(rem)+' kcal per arribar a l\'objectiu':'Ja has arribat a l\'objectiu del dia')+'.'+(nm.night?' Demà al matí et proposaré l\'esmorzar.':'')+'</p>';return}
+  const t=slotTarget(c,nm),pr=S.plan.prefs||{},r=x=>Math.round(x);
+  const mName=mealName(nm.meal).toLowerCase();
+  const TYPE={esm:'És un ESMORZAR: proposa només coses típiques d\'esmorzar (torrades o pa amb tomàquet, ous remenats o truita, iogurt o formatge fresc batut, civada, fruita, embotit magre com pernil dolç, llom o gall dindi, hummus, formatge, cafè amb llet, batut de proteïna). Res de plats de cullera, peix, carn a la planxa, arròs, pasta ni llegums.',
+    ber:'És un BERENAR: ha de ser lleuger i pràctic, de berenar (iogurt o formatge fresc, fruita, un entrepà petit o torrada, fruits secs, formatge, embotit magre, batut de proteïna, barreta casolana). Res de plats cuinats, peix, arròs, pasta ni llegums.',
+    din:'És un DINAR: plat complet i casolà (proteïna + font de carbohidrats + verdura), més contundent si avui entrena o ha entrenat.',
+    sop:'És un SOPAR: plat complet però més lleuger que el dinar (proteïna + verdura, amb carbohidrats si avui ha entrenat fort), fàcil de pair abans de dormir.'}[nm.meal]||'';
   const recent=[];for(let i=0;i<7;i++)for(const f of((S.days[addD(S.sel,-i)]||{}).food||[])){const k=f.name.replace(/ ×[\d,.]+$/,'');if(!recent.includes(k))recent.push(k)}
   let hist=[];try{hist=JSON.parse(localStorage.getItem('dieta.sugHist')||'[]')}catch(e){}
   const today=c.food.map(f=>mealName(f.meal)+': '+f.name).join('; ')||'res encara';
@@ -942,19 +947,20 @@ async function suggest(fresh){
   (S.sel===TODAY?'Ara són les '+new Date().getHours()+':'+String(new Date().getMinutes()).padStart(2,'0')+'. ':'')+'Avui ha menjat: '+today+'. Entrenaments d\'avui: '+acts+'.\n'+
   'Per a aquest àpat apunta a uns '+r(t.k)+' kcal, com a mínim '+r(t.p)+' g de proteïna, uns '+r(t.c)+' g de carbohidrats i uns '+r(t.g)+' g de greix (al dia li queden '+r(t.rem.k)+' kcal i '+r(t.rem.p)+' g de proteïna).'+(t.rem.k<150?' Li queda molt poc: proposa només opcions molt lleugeres i riques en proteïna.':'')+'\n'+
   'Preferències: temps per cuinar '+({poc:'poc',normal:'normal',batch:'fa batch cooking'})[pr.cook||'normal']+'. No menja: '+(pr.no||'res a destacar')+'. Li agrada o té a casa: '+([pr.yes,nm.meal==='esm'?pr.esm:''].filter(Boolean).join(', ')||'no ho ha dit')+'.\n'+
+  TYPE+'\n'+
   'Varietat: no repeteixis plats que ja ha menjat aquesta setmana ('+(recent.slice(0,30).join('; ')||'cap')+')'+(hist.length?' ni aquestes propostes recents ('+hist.slice(0,15).join('; ')+')':'')+'. Les 3 opcions han de ser diferents entre elles en la font de proteïna i de carbohidrats, i complementar el que ja ha menjat avui (si avui ha anat curt de verdura o de fruita, inclou-n\'hi).\n'+
   'Han de ser plats casolans de cuina mediterrània, amb ingredients de supermercat a Catalunya, fàcils de preparar, amb quantitats en grams o unitats, i calories i macros calculades amb valors reals de taules de composició.\n'+
   'Respon NOMÉS amb JSON: {"opcions":[{"nom":"nom curt en català","plats":[{"nom":"Pit de pollastre a la planxa","q":"180 g"}],"kcal":0,"p":0,"c":0,"g":0,"per_que":"una frase de per què encaixa"}],"consell":"una frase curta de timing o hidratació"}.';
   if(sugCtl)sugCtl.abort();sugCtl=new AbortController();const ctl=sugCtl;
-  el.innerHTML='<p class="msg" style="margin:0"><span class="spin"></span>Preparant propostes per al '+esc(nm.late?'resopó':mealName(nm.meal).toLowerCase())+'…</p>';bt.disabled=true;
+  el.innerHTML='<p class="msg" style="margin:0"><span class="spin"></span>Preparant propostes per al '+esc(mName)+'…</p>';bt.disabled=true;
   try{
     const res=await askAI(prompt,null,{json:true,signal:ctl.signal,cache:fresh?false:undefined});
     if(ctl!==sugCtl)return;
     const ops=(res&&Array.isArray(res.opcions)?res.opcions:[]).slice(0,3).map(o=>({nom:str(o&&o.nom,70),plats:arr(o&&o.plats).slice(0,6).map(x=>({nom:str(x&&x.nom,90),q:str(x&&(x.q??x.quantitat),50)})),kcal:num(o&&o.kcal),p:num(o&&o.p),c:num(o&&o.c),g:num(o&&o.g),why:str(o&&o.per_que,200)})).filter(o=>o.nom&&o.kcal>0);
     if(!ops.length)throw{code:'invalid_json'};
-    SUG={meal:nm.late?'snk':nm.meal,ops};
+    SUG={meal:nm.meal,ops};
     try{localStorage.setItem('dieta.sugHist',JSON.stringify(ops.map(o=>o.nom).concat(hist).slice(0,30)))}catch(e){}
-    el.innerHTML='<div class="mh" style="margin-bottom:8px"><h3>'+esc(nm.late?'Resopó lleuger':mealName(nm.meal))+'</h3><span class="note" style="margin:0">objectiu ~'+nf(t.k)+' kcal · '+nf(t.p)+' g proteïna</span></div>'+ops.map(sugCard).join('')+(res.consell?'<p class="note">'+esc(str(res.consell,240))+'</p>':'')+'<button class="ghost wide" id="sugMore" style="margin-top:8px">Altres propostes</button>';
+    el.innerHTML='<div class="mh" style="margin-bottom:8px"><h3>'+esc(mealName(nm.meal))+'</h3><span class="note" style="margin:0">objectiu ~'+nf(t.k)+' kcal · '+nf(t.p)+' g proteïna</span></div>'+ops.map(sugCard).join('')+(res.consell?'<p class="note">'+esc(str(res.consell,240))+'</p>':'')+'<button class="ghost wide" id="sugMore" style="margin-top:8px">Altres propostes</button>';
     $('sugMore').onclick=()=>suggest(true);
   }catch(e){if(ctl!==sugCtl)return;const m=aiErr(e);if(!m){el.hidden=true;return}el.textContent=m}
   finally{if(ctl===sugCtl)bt.disabled=false}
