@@ -1,4 +1,4 @@
-const CACHE='dieta-v6';
+const CACHE='dieta-v7';
 self.addEventListener('install',e=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{

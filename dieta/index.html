@@ -431,7 +431,8 @@ function cleanProf(o){o=o||{};const p={confirmed:!!o.confirmed,src:SRC.includes(
 function cleanW(list){return(Array.isArray(list)?list:[]).filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.d)).map(x=>({d:x.d,kg:num(x.kg),bf:num(x.bf)})).sort((a,b)=>a.d<b.d?-1:1)}
 function cleanDay(o){o=o||{};return{food:(Array.isArray(o.food)?o.food:[]).map(f=>({id:String(f.id||uid()),name:String(f.name||'Aliment').slice(0,120),kcal:num(f.kcal),p:num(f.p),c:num(f.c),g:num(f.g),meal:MID.includes(f.meal)?f.meal:'snk',th:typeof f.th==='string'&&f.th.length<30000&&THRE.test(f.th)?f.th:''})),manual:(Array.isArray(o.manual)?o.manual:[]).map(a=>({id:String(a.id||uid()),sp:String(a.sp||'run'),min:num(a.min),i:[0,1,2].includes(+a.i)?+a.i:1}))}}
 const str=(x,n)=>String(x==null?'':x).slice(0,n||200);
-function cleanPrefs(o){o=o||{};const days=Array.isArray(o.days)?[...new Set(o.days.map(Number).filter(x=>Number.isInteger(x)&&x>=0&&x<=6))].sort():null;return{meals:[3,4,5].includes(+o.meals)?+o.meals:4,train:['matí','migdia','tarda','vespre','varia'].includes(o.train)?o.train:'tarda',cook:['poc','normal','batch'].includes(o.cook)?o.cook:'normal',no:str(o.no,200),yes:str(o.yes,300),esm:str(o.esm,300),days:days&&days.length?days:null}}
+const noMail=t=>String(t||'').replace(/[^\s,;]+@[^\s,;]+\.[^\s,;]+/g,'').replace(/^[\s,;]+|[\s,;]+$/g,'');
+function cleanPrefs(o){o=o||{};o=Object.assign({},o,{no:noMail(o.no),yes:noMail(o.yes),esm:noMail(o.esm)});const days=Array.isArray(o.days)?[...new Set(o.days.map(Number).filter(x=>Number.isInteger(x)&&x>=0&&x<=6))].sort():null;return{meals:[3,4,5].includes(+o.meals)?+o.meals:4,train:['matí','migdia','tarda','vespre','varia'].includes(o.train)?o.train:'tarda',cook:['poc','normal','batch'].includes(o.cook)?o.cook:'normal',no:str(o.no,200),yes:str(o.yes,300),esm:str(o.esm,300),days:days&&days.length?days:null}}
 const arr=x=>Array.isArray(x)?x:[];
 function cleanOpt(m){m=m||{};return{id:str(m.id,8),apat:MID.includes(m.apat)?m.apat:'snk',dia:['entreno','descans'].includes(m.dia)?m.dia:'',nom:str(m.nom,70),plats:arr(m.plats).slice(0,8).map(x=>({nom:str(x&&x.nom,90),q:str(x&&(x.q??x.quantitat),90)})),kcal:num(m.kcal),p:num(m.p),c:num(m.c),g:num(m.g)}}
 function cleanPlanDoc(o){o=o||{};const pl=o.plan;let plan=null;
@@ -585,10 +586,10 @@ function renderConn(){
   '<h3 style="margin-top:14px">Strava '+(con?'<span class="ok">· connectat</span>':'')+'</h3>'+
   (con?'<div class="row"><button class="ghost" id="stOff">Desconnecta</button></div>':
   '<ol class="note" style="padding-left:20px"><li>Crea una aplicació a <a href="https://www.strava.com/settings/api" target="_blank" rel="noopener">strava.com/settings/api</a>. A «Authorization Callback Domain» posa <code>'+host+'</code>.</li><li>Copia aquí el Client ID i el Client Secret.</li></ol>'+
-  '<div class="grid2"><div><label for="stId">Client ID</label><input id="stId" inputmode="numeric" value="'+esc(KEYS.stId||'')+'"></div><div><label for="stSec">Client Secret</label><input id="stSec" type="password" value="'+esc(KEYS.stSec||'')+'"></div></div><button class="wide" id="stOn" style="margin-top:10px">Connecta Strava</button>')+
+  '<div class="grid2"><div><label for="stId">Client ID</label><input id="stId" inputmode="numeric" autocomplete="off" data-lpignore="true" value="'+esc(KEYS.stId||'')+'"></div><div><label for="stSec">Client Secret</label><input id="stSec" type="password" autocomplete="new-password" data-lpignore="true" data-1p-ignore value="'+esc(KEYS.stSec||'')+'"></div></div><button class="wide" id="stOn" style="margin-top:10px">Connecta Strava</button>')+
   '<h3 style="margin-top:18px">Fotos del menjar '+(KEYS.anth?'<span class="ok">· activades</span>':'')+'</h3>'+
   (S.store==='fb'?'<p class="note" style="margin-top:0">Per defecte la web fa servir Gemini gratis (Ajustos, Models). Si prefereixes Claude, posa aquí la teva clau d\'API.</p>':'')+'<p class="note" style="margin-top:0">Amb Claude, l\'anàlisi de fotos fa servir la teva clau d\'API d\'Anthropic (<a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>). Cada foto té un cost petit a la teva factura de l\'API.</p>'+
-  '<div class="inrow"><input id="anth" type="password" placeholder="sk-ant-…" value="'+esc(KEYS.anth||'')+'"><button id="anthS">Desa</button></div>'+
+  '<div class="inrow"><input id="anth" type="password" autocomplete="new-password" data-lpignore="true" data-1p-ignore placeholder="sk-ant-…" value="'+esc(KEYS.anth||'')+'"><button id="anthS">Desa</button></div>'+
   '<p class="note">Instal·la-la com una app: al mòbil, menú del navegador, «Afegeix a la pantalla d\'inici».</p>';
   const on=$('stOn');if(on)on.onclick=async()=>{KEYS.stId=$('stId').value.trim();KEYS.stSec=$('stSec').value.trim();if(!/^\d+$/.test(KEYS.stId)||!KEYS.stSec){toast('Falten el Client ID o el Secret');return}await sealAll();location.href='https://www.strava.com/oauth/authorize?client_id='+encodeURIComponent(KEYS.stId)+'&redirect_uri='+encodeURIComponent(location.origin+location.pathname)+'&response_type=code&approval_prompt=auto&scope=read,activity:read_all&state=strava'};
   const off=$('stOff');if(off)off.onclick=()=>{KEYS.tok=null;persist();S.st='Strava desconnectat.';render()};
@@ -998,6 +999,8 @@ async function openVault(key,V){try{const pt=await crypto.subtle.decrypt({name:'
 async function keepSession(){try{SS.set('dieta.sk',b64e(await crypto.subtle.exportKey('raw',VKEY)))}catch(e){}}
 async function setPassword(pw){const salt=crypto.getRandomValues(new Uint8Array(16));VKEY=await deriveKey(pw,salt);VSALT=b64e(salt);await sealAll();await keepSession()}
 function lockNow(){SS.del('dieta.sk');location.reload()}
+function noAutofill(){for(const i of document.querySelectorAll('input:not([type=password]):not([type=file]):not([type=checkbox]),textarea')){if(i.closest('#lkF'))continue;i.setAttribute('autocomplete','off');i.setAttribute('data-lpignore','true');i.setAttribute('data-1p-ignore','')}}
+noAutofill();
 function lockInputs(off){for(const i of $('lkF').querySelectorAll('input'))i.disabled=off;$('lkUser').disabled=off||S.store==='fb'}
 function loadPayload(P){P=P||{};const L=P.data||{};
   S.profile=L.profile?cleanProf(L.profile):null;S.plan=cleanPlanDoc(L.plan);S.weighins=cleanW(L.weighins);const o={};for(const[d,v]of Object.entries(L.days||{}))if(/^\d{4}-\d\d-\d\d$/.test(d))o[d]=cleanDay(v);S.days=o;
