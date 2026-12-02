@@ -1141,7 +1141,7 @@ function gemini(){if(GEMP)return GEMP;GEMP=(async()=>{let last;for(const v of['1
     if(RECAPTCHA_SITE_KEY){const C=await import(base+'firebase-app-check.js');C.initializeAppCheck(app,{provider:new C.ReCaptchaV3Provider(RECAPTCHA_SITE_KEY),isTokenAutoRefreshEnabled:true})}
     return{ai:M.getAI(app,{backend:new M.GoogleAIBackend()}),m:M}}catch(e){last=e}}GEMP=null;throw{code:'gem_load',message:String(last)}})();return GEMP}
 /* Clau pública de Web Push (Firebase, Configuració del projecte, Cloud Messaging, Certificats de Web Push). */
-const VAPID_KEY=null;
+const VAPID_KEY='BJcFXcrkQU8MFWanygluyiUDmwPEzSdb4zDH1HxdbV8l4wdROPbmWw2Fd0iudQZ_ztV7QeCF4B5wO0kIUvb0VSY';
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent),isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 function myToken(){try{return localStorage.getItem('dieta.pushToken')||''}catch(e){return''}}
 function renderPush(){const c=$('pushCard');c.hidden=S.store!=='fb';if(c.hidden)return;
