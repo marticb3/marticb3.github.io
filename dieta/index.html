@@ -1349,14 +1349,14 @@ async function obFinish(){
 $('obBody').addEventListener('click',obClick);$('obBody').addEventListener('input',obInput);
 $('obBack').onclick=()=>{if(OB&&OB.step>1){OB.step--;obSave();renderOnb();$('ob').scrollTo(0,0)}};
 $('obRe').onclick=()=>{OB.step=1;obSave();renderOnb();$('ob').scrollTo(0,0)};
-$('obSkip').onclick=()=>{LS.set('dieta.onbSkip.'+(FBUSER?FBUSER.uid:'local'),1);closeOnb();render()};
+$('obSkip').onclick=()=>{SS.set('dieta.onbSkip.'+(FBUSER?FBUSER.uid:'local'),'1');closeOnb();render()};
 $('obNext').onclick=()=>{if(!OB)return;const e=obValid(OB.step,OB.D);if(e){$('obErr').textContent=e;return}if(OB.step<5){OB.step++;obSave();renderOnb();$('ob').scrollTo(0,0)}else obFinish()};
 $('onbOpen').onclick=()=>openOnb(false);
 $('reOnb').onclick=()=>openOnb(true);
 function maybeOnb(sn){
-  if(OB||S.store!=='fb'||(sn&&sn.exists)||LS.get('dieta.onbSkip.'+(FBUSER?FBUSER.uid:''),0))return;
-  const go=()=>{if(!S.profile&&!OB)openOnb(false)};
-  if(sn&&sn.metadata&&sn.metadata.fromCache&&db&&db.doc('config/profile').get)db.doc('config/profile').get({source:'server'}).then(x=>{if(!x.exists)go()}).catch(()=>{});else go();
+  if(OB||S.store!=='fb'||(S.profile&&S.profile.onb)||SS.get('dieta.onbSkip.'+(FBUSER?FBUSER.uid:'')))return;
+  const go=()=>{if(!OB&&!(S.profile&&S.profile.onb))openOnb(false)};
+  if(!S.profile&&sn&&sn.metadata&&sn.metadata.fromCache&&db&&db.doc('config/profile').get)db.doc('config/profile').get({source:'server'}).then(x=>{if(!x.exists||!(x.data()||{}).onb)go()}).catch(()=>{});else go();
 }
 
 const FB_ADMIN='e66aa29e081d41fe0e569d0b60b578e69389ba9ce7dab747d4c86b4d792a1e1c';
