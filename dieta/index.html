@@ -225,7 +225,8 @@ body.locked .tabs,body.locked main,body.locked .top{visibility:hidden}
       <button class="red wide big" id="lkGo" style="margin-top:14px">Entra</button>
     </form>
     <p class="msg err" id="lkErr"></p>
-    <button class="ghost wide" id="lkReset" style="margin-top:6px;border:0">He oblidat la contrasenya</button>
+    <button class="ghost wide" id="lkMode" type="button" style="margin-top:6px;border:0">Primer cop? Crea la contrasenya</button>
+    <button class="ghost wide" id="lkReset" style="margin-top:0;border:0">He oblidat la contrasenya</button>
     <div id="lkResetBox" hidden><p class="note">No es pot recuperar: les dades estan xifrades amb la contrasenya. Pots esborrar les dades d'aquest navegador i començar de nou (la versió de claude.ai no es toca).</p><div class="row"><button class="ghost" id="lkResetNo">Cancel·la</button><button class="red" id="lkResetOk" style="flex:1">Esborra-ho i comença de nou</button></div></div>
   </div>
 </div>
@@ -1078,7 +1079,7 @@ function loadPayload(P){P=P||{};const L=P.data||{};
   KEYS=P.keys&&typeof P.keys==='object'?P.keys:{};const A=P.acts&&typeof P.acts==='object'?P.acts:{};ACTS={strava:A.strava||{},garmin:A.garmin||{},synced:A.synced||{}};}
 function showLock(mode,msg){
   document.body.classList.add('locked');$('lock').hidden=false;lockInputs(false);
-  const cr=mode==='create';$('lkEW').hidden=true;$('lkUser').disabled=false;
+  const cr=mode==='create';$('lkEW').hidden=true;$('lkUser').disabled=false;$('lkMode').hidden=true;
   $('lkMsg').textContent=msg||(cr?'Crea una contrasenya perquè només tu puguis obrir l\'app en aquest dispositiu. Les dades es guardaran xifrades.':'Introdueix la teva contrasenya.');
   $('lkP2W').hidden=!cr;$('lkGo').textContent=cr?'Crea la contrasenya i entra':'Entra';
   $('lkP').autocomplete=cr?'new-password':'current-password';$('lkReset').hidden=cr;$('lkErr').textContent='';
@@ -1171,23 +1172,44 @@ $('pushOn').onclick=enablePush;
 $('pushOff').onclick=()=>{const t=myToken();if(t)delete S.push.tokens[t];S.push.enabled=Object.keys(S.push.tokens).length>0;savePush();renderPush();toast('Avisos desactivats en aquest dispositiu')};
 $('pushTest').onclick=async()=>{try{const reg=await navigator.serviceWorker.ready;reg.showNotification('Has dinat?',{body:'Així és com t\'arribaran els avisos.',icon:'icon-192.png'})}catch(e){toast('No s\'ha pogut mostrar la notificació')}};
 for(const m of['esm','din','ber','sop'])$('pt_'+m).addEventListener('change',e=>{if(/^\d\d:\d\d$/.test(e.target.value)){S.push.times[m]=e.target.value;savePush();toast('Hora desada')}});
-const FB_EMAIL_SHA='e66aa29e081d41fe0e569d0b60b578e69389ba9ce7dab747d4c86b4d792a1e1c';
+const FB_ADMIN='e66aa29e081d41fe0e569d0b60b578e69389ba9ce7dab747d4c86b4d792a1e1c';
+const FB_EMAILS=[FB_ADMIN,'9f4e1380960630c6525ad464f40b3f8cbdfeac8ddf2e4081510cf5a7697cd809'];
 let FB=null,FBUSER=null;
-async function emailOk(em){try{const h=await crypto.subtle.digest('SHA-256',TE.encode(em));return[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')===FB_EMAIL_SHA}catch(e){return false}}
+async function emailHash(em){try{const h=await crypto.subtle.digest('SHA-256',TE.encode(String(em||'').trim().toLowerCase()));return[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
+async function emailOk(em){return FB_EMAILS.includes(await emailHash(em))}
+async function isAdmin(em){return(await emailHash(em))===FB_ADMIN}
 function loadScript(src){return new Promise((res,rej)=>{const t=document.createElement('script');t.src=src;t.onload=res;t.onerror=()=>rej(new Error(src));document.head.appendChild(t)})}
 function showLockFb(msg){
   document.body.classList.add('locked');$('lock').hidden=false;lockInputs(false);
-  $('lkMsg').textContent=msg||'Inicia sessió per entrar a la teva app.';
   const remE=LS.get('dieta.email','');if(remE&&!$('lkE').value)$('lkE').value=remE;
-  $('lkEW').hidden=!!remE;$('lkWho').hidden=!remE;$('lkWhoE').textContent=remE;$('lkUser').disabled=true;$('lkP2W').hidden=true;$('lkGo').textContent='Inicia sessió';$('lkGo').disabled=!FB;
-  $('lkWhoC').onclick=()=>{$('lkWho').hidden=true;$('lkEW').hidden=false;$('lkE').value='';$('lkE').focus()};
-  $('lkP').autocomplete='current-password';$('lkReset').hidden=false;$('lkResetBox').hidden=true;$('lkErr').textContent='';
-  $('lkF').onsubmit=async e=>{e.preventDefault();const em=$('lkE').value.trim().toLowerCase(),pw=$('lkP').value,bt=$('lkGo');$('lkErr').textContent='';
-    if(!FB){$('lkErr').textContent='L\'inici de sessió no s\'ha carregat. Recarrega la pàgina.';return}
-    if(!(await emailOk(em))){$('lkErr').textContent='Aquest correu no té accés a l\'app.';return}
+  $('lkEW').hidden=!!remE;$('lkWho').hidden=!remE;$('lkWhoE').textContent=remE;$('lkUser').disabled=true;$('lkGo').disabled=!FB;
+  $('lkResetBox').hidden=true;$('lkErr').textContent='';
+  $('lkMode').hidden=false;  let mode='login';
+  const setMode=m=>{mode=m;const cr=m==='create';$('lkP2W').hidden=!cr;$('lkP2').required=cr;$('lkP').autocomplete=cr?'new-password':'current-password';
+    $('lkGo').textContent=cr?'Crea la contrasenya i entra':'Inicia sessió';$('lkReset').hidden=cr;
+    $('lkMsg').textContent=msg&&m==='login'?msg:cr?'Primer cop aquí? Tria la contrasenya que vulguis (mínim 8 caràcters).':'Inicia sessió per entrar a la teva app.';
+    $('lkMode').textContent=cr?'Ja tinc contrasenya':'Primer cop? Crea la contrasenya';};
+  const known=()=>LS.get('dieta.known',[]);
+  const autoMode=async()=>{const em=$('lkE').value.trim().toLowerCase();if(!em||!/@/.test(em))return;const h=await emailHash(em);if(FB_EMAILS.includes(h)&&h!==FB_ADMIN&&!known().includes(h))setMode('create')};
+  $('lkE').onchange=autoMode;$('lkE').onblur=autoMode;
+  $('lkMode').onclick=()=>{setMode(mode==='create'?'login':'create');$('lkErr').textContent='';$('lkP').focus()};
+  setMode('login');if(!remE)autoMode();
+  $('lkWhoC').onclick=()=>{$('lkWho').hidden=true;$('lkEW').hidden=false;$('lkE').value='';setMode('login');$('lkE').focus()};
+  const remember=async em=>{LS.set('dieta.email',em);const h=await emailHash(em),k=known();if(!k.includes(h)){k.push(h);LS.set('dieta.known',k)}};
+  $('lkF').onsubmit=async e=>{e.preventDefault();const em=$('lkE').value.trim().toLowerCase(),pw=$('lkP').value,bt=$('lkGo'),err=t=>{$('lkErr').textContent=t;bt.disabled=false};$('lkErr').textContent='';
+    if(!FB){err('L\'inici de sessió no s\'ha carregat. Recarrega la pàgina.');return}
+    if(!(await emailOk(em))){err('Aquest correu no té accés a l\'app.');return}
+    if(mode==='create'){if(pw.length<8){err('La contrasenya ha de tenir com a mínim 8 caràcters.');return}if(pw!==$('lkP2').value){err('Les dues contrasenyes no coincideixen.');return}}
     bt.disabled=true;
-    try{await FB.auth.signInWithEmailAndPassword(em,pw);LS.set('dieta.email',em);$('lkP').value=''}
-    catch(er){const c=er&&er.code||'';$('lkErr').textContent=c==='auth/too-many-requests'?'Massa intents. Espera uns minuts i torna-ho a provar.':c==='auth/network-request-failed'?'Sense connexió. Torna-ho a provar.':'Correu o contrasenya incorrectes.';bt.disabled=false}
+    const fbErr=c=>c==='auth/too-many-requests'?'Massa intents. Espera uns minuts i torna-ho a provar.':c==='auth/network-request-failed'?'Sense connexió. Torna-ho a provar.':c==='auth/weak-password'?'Contrasenya massa feble: fes-la més llarga.':(c==='auth/operation-not-allowed'||c==='auth/admin-restricted-operation')?'Ara mateix no es poden crear comptes nous. Avisa en Martí perquè ho activi a Firebase.':'';
+    if(mode==='create'){
+      try{await remember(em);await FB.auth.createUserWithEmailAndPassword(em,pw);$('lkP').value='';$('lkP2').value='';return}
+      catch(er){const c=er&&er.code||'';
+        if(c==='auth/email-already-in-use'){try{await FB.auth.signInWithEmailAndPassword(em,pw);$('lkP').value='';$('lkP2').value='';return}catch(e2){setMode('login');err('Aquest correu ja té contrasenya. Entra amb ella o toca «He oblidat la contrasenya».');return}}
+        err(fbErr(c)||'No s\'ha pogut crear el compte. Torna-ho a provar.');return}
+    }
+    try{await FB.auth.signInWithEmailAndPassword(em,pw);await remember(em);$('lkP').value=''}
+    catch(er){const c=er&&er.code||'';const adm=await isAdmin(em);err(fbErr(c)||(adm?'Correu o contrasenya incorrectes.':'Correu o contrasenya incorrectes. Si és el primer cop que entres, toca «Primer cop? Crea la contrasenya».'))}
   };
   $('lkReset').onclick=async()=>{const em=$('lkE').value.trim().toLowerCase();if(!FB)return;if(!(await emailOk(em))){$('lkErr').textContent='Escriu el teu correu a dalt i torna a tocar «He oblidat la contrasenya».';return}
     try{await FB.auth.sendPasswordResetEmail(em);$('lkErr').textContent='';$('lkMsg').textContent='T\'he enviat un correu per triar una contrasenya nova.'}catch(er){$('lkErr').textContent='No s\'ha pogut enviar el correu. Torna-ho a provar.'}};
